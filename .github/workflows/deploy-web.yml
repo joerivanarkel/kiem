@@ -1,0 +1,80 @@
+name: Build & deploy website
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build and use the website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: dotnet test tests/Kiem.Core.Tests -c Release --blame-hang-timeout 3m
+      - run: dotnet test tests/Kiem.UI.Tests -c Release --blame-hang-timeout 3m
+
+      - name: Publish the website
+        run: dotnet publish src/Kiem.Web -c Release -o out -p:Version=1.0.${{ github.run_number }}
+
+      # A real browser goes through every screen. Nothing is deployed when that fails.
+      - name: Browser tests
+        working-directory: tests/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          node e2e.js ../../out/wwwroot shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: tests/e2e/shots
+
+      - name: Prepare for GitHub Pages
+        run: |
+          site=out/wwwroot
+          # The site lives under https://<user>.github.io/<repository>/
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' "$site/index.html"
+          # The uncompressed page changed, so its compressed copies are outdated.
+          rm -f "$site"/index.html.br "$site"/index.html.gz
+          # Direct links (such as habit/3) are served by the app.
+          cp "$site/index.html" "$site/404.html"
+          # Let folders starting with "_" (like _framework) through.
+          touch "$site/.nojekyll"
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/master'
+        with:
+          path: out/wwwroot
+          include-hidden-files: true
+
+  # One-time setup: Settings → Pages → Source: "GitHub Actions".
+  deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

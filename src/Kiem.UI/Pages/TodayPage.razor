@@ -1,0 +1,48 @@
+@page "/"
+@inherits LivePage
+
+<header class="date">
+    <div class="grow"><h1>@Texts.LongDate(Today)</h1><small>@(_shown.Count == 0 ? "" : Texts.ToGo(_shown.Count(h => !h.IsDone(Today) && !h.IsSkipped(Today))))</small></div>
+    <button type="button" class="add" aria-label="@Texts.Add" @onclick="Add">+</button>
+</header>
+<div class="scene" aria-hidden="true">
+    <div class="bed @(_all.Count > 3 ? "full" : "")">
+        @foreach (var h in _all)
+        {
+            var tapped = h.Habit.Id == _tapped;
+            <img @key="(h.Habit.Id, tapped ? _taps : 0)" class="@(tapped ? "spring" : "")" src="@Pic(Plants.Image(h, Today))" alt="" />
+        }
+    </div>
+</div>
+<div class="scroll list">
+    @if (_all.Count == 0)
+    {
+        <div class="stack empty"><h2>@Texts.EmptyGarden</h2><p class="mute">@Texts.EmptyGardenHint</p><button type="button" class="big" @onclick="Add">@Texts.PlantFirst</button></div>
+    }
+    else if (_shown.Count == 0) { <small>@Texts.NothingToday</small> }
+    @foreach (var h in _shown)
+    {
+        var done = h.IsDone(Today);
+        var many = h.ScheduleOn(Today).Goal > 1;
+        <div class="habit @(done ? "done" : "")" @key="h.Habit.Id">
+            <button type="button" class="open" @onclick="@(() => Nav.NavigateTo($"habit/{h.Habit.Id}"))">
+                <img src="@Pic(Plants.Image(h, Today))" alt="" /><span><b>@h.Habit.Name</b><small>@Texts.Subtitle(h, Today)</small></span>
+            </button>
+            <button type="button" class="check @(done ? "on" : "")" aria-label="@($"{h.Habit.Name}, {Texts.Subtitle(h, Today)}. {(done ? Texts.Undo : many ? Texts.AddOne : Texts.Done)}")" @onclick="() => Tap(h.Habit.Id)">@(done ? "✓" : many ? "+1" : "")</button>
+        </div>
+    }
+</div>
+
+@code {
+    List<HabitData> _all = [], _shown = [];
+    long _tapped;
+    int _taps;
+
+    protected override void Load()
+    {
+        _all = Garden.Store.All().FindAll(h => !h.Habit.Archived);
+        _shown = _all.FindAll(h => Growth.IsShownOn(h, Today));
+    }
+    void Add() => Nav.NavigateTo("new");
+    Task Tap(long id) { var today = Today; _tapped = id; _taps++; return Change(s => s.Tap(id, today)); }
+}

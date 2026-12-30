@@ -1,6 +1,6 @@
 // Draws every plant (kind, stage, condition) as SVG. Run: node tools/art.mjs
 import fs from 'node:fs';
-const out=new URL('../src/Kiem.App/Resources/Images/',import.meta.url);
+const out=new URL('../src/Kiem.UI/wwwroot/plants/',import.meta.url);
 const R=(n,f)=>Array.from({length:n},(_,i)=>f(i));
 const leaf=(x,y,l,a,c,d)=>`<g transform="translate(${x} ${y}) rotate(${a})"><path fill="${c}" d="M0 0C${l*.2} ${-l*.36} ${l*.75} ${-l*.32} ${l} 0C${l*.72} ${l*.26} ${l*.25} ${l*.26} 0 0Z"/><path fill="${d}" d="M0 0Q${l*.5} ${-l*.05} ${l} 0C${l*.72} ${l*.26} ${l*.25} ${l*.26} 0 0Z"/></g>`;
 const H=[0,24,44,64,80];
@@ -27,7 +27,3 @@ for(const [f,k] of Object.entries({fern:'fern',lavender:'lav',tulip:'tulip',sunf
 const scene=(n,sky,hill,d)=>svg(n,720,340,'0 0 360 170',`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="170" fill="url(#g)"/>${d}<path d="M0 118Q100 82 200 112T360 98V170H0Z" fill="${hill}"/><path d="M0 150H360V170H0Z" fill="#3d2519"/>`);
 scene('scene_day',['#bfe4ee','#f1f6cd'],'#a5d294','<circle cx="306" cy="34" r="18" fill="#ffd45e"/>');
 scene('scene_night',['#0f2740','#2d4f5b'],'#1d4a35','<circle cx="306" cy="34" r="14" fill="#f4efcf"/>'+[[40,24],[96,44],[150,18],[215,56],[260,24]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#ffffff"/>`).join(''));
-const ic=(n,b)=>svg(n,24,24,'0 0 24 24',b);
-ic('tab_today','<path d="M12 20C8 20 4.500 17 4.500 11C8.500 11.300 12 14 12 20Z" fill="#000"/><path d="M12 20C11 12 14 6.500 20.500 5C21 12.500 18 19 12 20Z" fill="#000"/>');
-ic('tab_stats','<path d="M4 12h4v8H4zM10 5h4v15h-4zM16 9h4v11h-4z" fill="#000"/>');
-ic('tab_settings','<path d="M4 7H20M4 12H20M4 17H20" stroke="#000" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="9" cy="7" r="2.800" fill="#000"/><circle cx="16" cy="12" r="2.800" fill="#000"/><circle cx="7" cy="17" r="2.800" fill="#000"/>');

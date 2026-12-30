@@ -1,0 +1,61 @@
+@page "/settings"
+@inherits LivePage
+
+<div class="scroll stack tabbed">
+    <h1>@Texts.Settings</h1>
+    <div class="rows">
+        @if (Device.IsBrowser)
+        {
+            <div class="row"><b class="grow">@Texts.Language</b>
+                <Chip On="!_dutch" OnClick="@(() => Speak("en"))">English</Chip><Chip On="_dutch" OnClick="@(() => Speak("nl"))">Nederlands</Chip></div>
+        }
+        else
+        {
+            <button type="button" class="row" @onclick="Device.OpenLanguageSettings"><b class="grow">@Texts.Language</b><small>@Texts.LanguageNow</small></button>
+            <button type="button" class="row" @onclick="Device.OpenNotificationSettings"><b class="grow">@Texts.Notifications</b><small>@(Device.NotificationsOn ? Texts.On : Texts.Off)</small></button>
+            <label class="row"><b class="grow">@Texts.EveningSnooze</b><input class="field" type="time" required @bind="Evening" /></label>
+        }
+        <button type="button" class="row" @onclick="@(() => Nav.NavigateTo("manage"))"><b class="grow">@Texts.Manage</b><span class="mute">›</span></button>
+    </div>
+    <h2>@Texts.BackupTitle</h2>
+    <p>@Texts.LastExport(_exported, Device.IsBrowser)</p>
+    <button type="button" class="big" @onclick="Export">@Texts.Export</button>
+    <label class="big soft">@Texts.Import<InputFile @key="_picks" class="hidden" OnChange="Import" /></label>
+    <small>Kiem @Device.Version</small>
+</div>
+
+@code {
+    TimeOnly _evening;
+    DateOnly? _exported;
+    bool _dutch;
+    int _picks;
+
+    protected override void Load() { _evening = Garden.Store.Evening; _exported = Garden.Store.LastExport; _dutch = Texts.IsDutch(); }
+    TimeOnly Evening { get => _evening; set { _evening = value; _ = Change(s => s.Evening = value); } }
+    Task Speak(string language) => Change(s => s.Setting("language", language));
+
+    async Task Export()
+    {
+        try
+        {
+            var json = await Task.Run(() => Backup.Export(Garden.Store, DateTime.Now));
+            if (!await Device.SaveText($"kiem-{DateTime.Now:yyyy-MM-dd}.json", json)) return;
+            await Change(s => s.LastExport = DateOnly.FromDateTime(DateTime.Now));
+            await Dialogs.Tell(Texts.Exported);
+        }
+        catch (Exception e) { Console.Error.WriteLine(e); await Dialogs.Tell(Texts.ExportBad); }
+    }
+
+    async Task Import(InputFileChangeEventArgs picked)
+    {
+        BackupFile file;
+        try
+        {
+            using var reader = new StreamReader(picked.File.OpenReadStream(50_000_000));
+            file = Backup.Read(await reader.ReadToEndAsync());
+        }
+        catch (Exception e) { Console.WriteLine(e.Message); await Dialogs.Tell(Texts.Import, Texts.ImportBad); return; }
+        finally { _picks++; } // a new input, so the same file can be chosen again
+        if (await Dialogs.Ask(Texts.ImportAsk, Texts.ImportWhat(file), Texts.Replace) && await Change(s => Backup.Import(s, file))) await Dialogs.Tell(Texts.Imported);
+    }
+}

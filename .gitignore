@@ -8,3 +8,5 @@ out/
 *.jks
 password.txt
 *.apk
+node_modules/
+shots/

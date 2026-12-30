@@ -1,0 +1,46 @@
+@implements IDisposable
+@inject Dialogs Dialogs
+@inject IJSRuntime Js
+
+<dialog @ref="_box" aria-labelledby="dialog-title" @oncancel="() => Dialogs.Close(null)" @oncancel:preventDefault>
+    @if (Dialogs.Current is { } q)
+    {
+        <h2 id="dialog-title">@q.Title</h2>
+        @if (q.Text is not null) { <p>@q.Text</p> }
+        @for (var i = 0; i < q.Choices.Count; i++)
+        {
+            var n = i;
+            <button type="button" class="choice" @onclick="() => Dialogs.Close(n)">@q.Choices[i]</button>
+        }
+        @if (q.Number is not null)
+        {
+            <input class="field" type="number" inputmode="numeric" min="0" max="9999" aria-label="@q.Text" @bind="_number" @bind:event="oninput" @onkeydown="e => { if (e.Key == Enter) SaveNumber(); }" />
+        }
+        <div class="answers">
+            @if (q.Cancel is not null) { <button type="button" class="link" @onclick="() => Dialogs.Close(null)">@q.Cancel</button> }
+            @if (q.Ok != "") { <button type="button" class="link" @onclick="SaveNumber">@q.Ok</button> }
+        </div>
+    }
+</dialog>
+
+@code {
+    const string Enter = "Enter";
+    ElementReference _box;
+    Dialogs.Question? _shown;
+    int? _number;
+
+    void SaveNumber()
+    {
+        if (Dialogs.Current?.Number is null) Dialogs.Close(0);
+        else if (_number is >= 0 and <= 9999) Dialogs.Close(_number);
+    }
+    protected override void OnInitialized() => Dialogs.Changed += OnChanged;
+    void OnChanged() => _ = InvokeAsync(() => { if (Dialogs.Current is { } q && q != _shown) _number = q.Number; StateHasChanged(); });
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (Dialogs.Current == _shown) return;
+        _shown = Dialogs.Current;
+        await Js.InvokeVoidAsync("kiem.dialog", _box, _shown is not null);
+    }
+    public void Dispose() => Dialogs.Changed -= OnChanged;
+}

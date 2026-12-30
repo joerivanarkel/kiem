@@ -1,0 +1,8 @@
+@* Vertical bars from 0 to 100 percent. *@
+<div class="bars">
+    @foreach (var (label, percent, description) in Items)
+    {
+        <div role="img" aria-label="@description"><i class="@(percent > 0 ? "" : "none")" style="height:@Math.Max(3, 80 * (percent ?? 0) / 100)px"></i><small>@label</small></div>
+    }
+</div>
+@code { [Parameter, EditorRequired] public IReadOnlyList<(string Label, int? Percent, string Description)> Items { get; set; } = []; }

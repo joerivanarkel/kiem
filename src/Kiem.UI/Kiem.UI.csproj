@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <!-- Shared Blazor UI: runs inside the Android app (BlazorWebView) and as the website (WebAssembly). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- Warns about lost server connections; Kiem always runs on the device itself. -->
+    <NoWarn>$(NoWarn);BL0016</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <SupportedPlatform Include="browser" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="11.0.1" />
+    <ProjectReference Include="../Kiem.Core/Kiem.Core.csproj" />
+  </ItemGroup>
+</Project>

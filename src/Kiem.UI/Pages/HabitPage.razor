@@ -1,0 +1,75 @@
+@page "/habit/{Id:long}"
+@inherits LivePage
+
+@if (_h is null) { <GoHome />; return; }
+
+<TopBar OnBack="@(() => Back(""))"><button type="button" class="link" @onclick="@(() => Nav.NavigateTo($"habit/{Id}/edit"))">@Texts.Edit</button></TopBar>
+<div class="scroll stack wide">
+    <div class="line">
+        <div class="grow"><h1>@_h.Habit.Name</h1><small>@Texts.Plan(_plan)@(_h.Reminders.Count == 0 || Device.IsBrowser ? "" : ", " + string.Join(", ", _h.Reminders.Select(r => r.Time.ToString("HH:mm", Texts.Culture))))</small><small>@Texts.Stage(_p)</small></div>
+        <img class="portrait" src="@Pic(Plants.Image(_h, Today))" alt="" />
+    </div>
+    <div class="numbers">
+        <div><b>@_p.Streak</b><small>@Texts.StreakUnit(_p)</small></div>
+        <div><b>@_p.LongestStreak</b><small>@Texts.Longest</small></div>
+        <div><b>@_p.TimesDone</b><small>@Texts.TimesDone</small></div>
+    </div>
+    <section>
+        <div class="line"><h3 class="grow">@Texts.Month(_month)</h3>
+            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(-1))" @onclick="() => _month = _month.AddMonths(-1)">‹</button>
+            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(1))" disabled="@(_month.AddMonths(1) > Today)" @onclick="() => _month = _month.AddMonths(1)">›</button></div>
+        <div class="calendar">
+            @for (var i = 0; i < 7; i++) { <small>@Texts.WeekdayLetter(i)</small> }
+            @for (var d = _month; d.Month == _month.Month; d = d.AddDays(1))
+            {
+                var day = d;
+                var state = Growth.StateOf(_h, day, Today);
+                <button type="button" @key="day" class="day @state.ToString().ToLowerInvariant() @(day == Today ? "today" : "")" style="@(day.Day == 1 ? $"grid-column:{day.WeekIndex() + 1}" : null)" disabled="@(day > Today)" aria-label="@($"{Texts.LongDate(day)} {Texts.State(state)}")" @onclick="() => Correct(day)">@day.Day</button>
+            }
+        </div>
+        <small>@Texts.TapDay</small>
+    </section>
+    <section><h3>@Texts.DonePerWeek</h3><Bars Items="_weeks" /></section>
+    @if (_h.Habit.Kind == HabitKind.Count && Statistics.AverageAmount(_h, Today.AddDays(-29)) is { } average) { <small>@Texts.Average(average, _h.Habit.Unit)</small> }
+    @if (Growth.IsShownOn(_h, Today) && !_h.IsDone(Today))
+    {
+        var skipped = _h.IsSkipped(Today);
+        <button type="button" class="big soft" @onclick="() => { var today = Today; return Change(s => s.Skip(Id, today, !skipped)); }">@(skipped ? Texts.UndoSkip : Texts.SkipToday)</button>
+    }
+</div>
+
+@code {
+    [Parameter] public long Id { get; set; }
+    HabitData? _h;
+    Progress _p = null!;
+    Schedule _plan = null!;
+    DateOnly _month;
+    List<(string, int?, string)> _weeks = [];
+
+    protected override void Load()
+    {
+        if (_month == default) _month = new(Today.Year, Today.Month, 1);
+        if ((_h = Garden.Store.Get(Id)) is null) return;
+        _p = Growth.Calculate(_h, Today);
+        _plan = _h.ScheduleOn(Today);
+        _weeks = [.. Enumerable.Range(0, 8).Select(i => Today.Monday().AddDays(7 * (i - 7))).Select(m =>
+        {
+            var percent = Statistics.Of(_h, m, m.AddDays(6), Today).Percent;
+            var week = System.Globalization.ISOWeek.GetWeekOfYear(m.ToDateTime(default)).ToString();
+            return (week, percent, $"{week}: {percent ?? 0}%");
+        })];
+    }
+
+    async Task Correct(DateOnly day)
+    {
+        var h = _h!;
+        var counts = h.ScheduleOn(day).Goal > 1;
+        switch (await Dialogs.Choose(Texts.LongDate(day), counts ? Texts.ChangeAmount : Texts.Done, Texts.NotDone, Texts.Skipped))
+        {
+            case 0 when !counts: await Change(s => s.SetAmount(Id, day, 1)); break;
+            case 0: if (await Dialogs.AskNumber(h.Habit.Name, Texts.HowMany, h.EntryOn(day)?.Amount ?? 0) is { } n) await Change(s => s.SetAmount(Id, day, n)); break;
+            case 1: await Change(s => s.SetAmount(Id, day, 0)); break;
+            case 2: await Change(s => { s.SetAmount(Id, day, 0); s.Skip(Id, day); }); break;
+        }
+    }
+}

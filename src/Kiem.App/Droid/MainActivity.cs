@@ -3,12 +3,15 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Runtime;
+using Kiem.Core;
 
 namespace Kiem.App.Droid;
 
 [Application]
 public sealed class MainApplication(IntPtr handle, JniHandleOwnership ownership) : MauiApplication(handle, ownership)
 {
+    // Widgets and notifications need the texts too, also when the app itself is closed.
+    public override void OnCreate() { Texts.IsDutch = () => Java.Util.Locale.Default?.Language == "nl"; base.OnCreate(); }
     protected override MauiApp CreateMauiApp() => MauiProgram.CreateMauiApp();
 }
 
@@ -19,7 +22,7 @@ public sealed class MainActivity : MauiAppCompatActivity
     const int SaveRequest = 71;
     static TaskCompletionSource<Android.Net.Uri?>? _save;
 
-    /// <summary>Habit to open, set by a tapped notification and picked up by the Today page.</summary>
+    /// <summary>Habit to open, set by a tapped notification and picked up by the shared pages.</summary>
     public static long OpenHabit { get; set; }
     public static event Action? OpenRequested;
 
@@ -27,18 +30,7 @@ public sealed class MainActivity : MauiAppCompatActivity
         if (state is null) Read(Intent);
         FollowTheme();
         base.OnCreate(state);
-        // MAUI paints the area behind the status bar in the primary colour; Kiem wants one calm background.
         Window!.SetBackgroundDrawable(new Android.Graphics.Drawables.ColorDrawable(new Android.Graphics.Color(GetColor(Resource.Color.k_bg))));
-        Window.DecorView.ViewTreeObserver!.GlobalLayout += (_, _) => PaintBars(Window.DecorView);
-    }
-    void PaintBars(Android.Views.View view)
-    {
-        if (view is Google.Android.Material.AppBar.AppBarLayout bar)
-        {
-            var color = GetColor(Resource.Color.k_bg);
-            if ((bar.Background as Android.Graphics.Drawables.ColorDrawable)?.Color.ToArgb() != color) bar.SetBackgroundColor(new Android.Graphics.Color(color));
-        }
-        else if (view is Android.Views.ViewGroup group) for (var i = 0; i < group.ChildCount; i++) PaintBars(group.GetChildAt(i)!);
     }
     protected override void OnNewIntent(Intent? intent) { base.OnNewIntent(intent); Read(intent); if (OpenHabit != 0) OpenRequested?.Invoke(); }
     static void Read(Intent? intent) => OpenHabit = intent?.GetLongExtra(Receiver.HabitKey, 0) ?? 0;

@@ -1,0 +1,13 @@
+<div class="line">
+    <span class="grow">@Label</span>
+    <button type="button" class="chip" aria-label="@($"{Label}: {Texts.Less}")" @onclick="() => Step(-1)">−</button>
+    <b class="amount" aria-live="polite">@Value</b>
+    <button type="button" class="chip" aria-label="@($"{Label}: {Texts.More}")" @onclick="() => Step(1)">+</button>
+</div>
+@code {
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public int Max { get; set; }
+    Task Step(int d) => ValueChanged.InvokeAsync(Math.Clamp(Value + d, 1, Max));
+}

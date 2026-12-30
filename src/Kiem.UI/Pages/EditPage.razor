@@ -1,0 +1,111 @@
+@page "/new"
+@page "/habit/{Id:long}/edit"
+@inherits PageBase
+
+@if (_gone) { <GoHome />; return; }
+
+<TopBar Title="@Title" OnBack="@(() => Back(Id is null ? "" : $"habit/{Id}"))" />
+<div class="scroll stack">
+    <h3>@Texts.Name</h3>
+    <input class="field" maxlength="40" placeholder="@Texts.NameHint" aria-label="@Texts.Name" @bind="_name" @bind:event="oninput" />
+
+    <h3>@Texts.Plant</h3>
+    <div class="plants">
+        @foreach (var p in Plants.All)
+        {
+            <button type="button" class="@(p == _habit.Plant ? "on" : "")" aria-pressed="@(p == _habit.Plant ? "true" : "false")" aria-label="@Texts.PlantName(p)" @onclick="() => _habit = _habit with { Plant = p }"><img src="@Pic(Plants.Image(p, 4))" alt="" /></button>
+        }
+    </div>
+
+    <h3>@Texts.Type</h3>
+    <div class="wrap">
+        <Chip On="_habit.Kind == HabitKind.Check" OnClick="() => _habit = _habit with { Kind = HabitKind.Check }">@Texts.Check</Chip>
+        <Chip On="_habit.Kind == HabitKind.Count" OnClick="() => _habit = _habit with { Kind = HabitKind.Count }">@Texts.Count</Chip>
+    </div>
+    @if (_habit.Kind == HabitKind.Count)
+    {
+        <Stepper Label="@Texts.Goal" @bind-Value="_goal" Max="999" />
+        <input class="field" maxlength="40" placeholder="@Texts.UnitHint" aria-label="@Texts.UnitHint" @bind="_unit" @bind:event="oninput" />
+    }
+
+    <h3>@Texts.When</h3>
+    <div class="wrap">
+        <Chip On="_plan.Kind == ScheduleKind.Daily" OnClick="() => _plan = _plan with { Kind = ScheduleKind.Daily }">@Texts.Daily</Chip>
+        <Chip On="_plan.Kind == ScheduleKind.Weekdays" OnClick="() => _plan = _plan with { Kind = ScheduleKind.Weekdays }">@Texts.Weekdays</Chip>
+        <Chip On="_plan.Kind == ScheduleKind.PerWeek" OnClick="() => _plan = _plan with { Kind = ScheduleKind.PerWeek }">@Texts.PerWeek</Chip>
+    </div>
+    @if (_plan.Kind == ScheduleKind.Weekdays)
+    {
+        <div class="week">
+            @for (var i = 0; i < 7; i++)
+            {
+                var (bit, day) = (1 << i, i);
+                <Chip On="(_plan.Days & bit) != 0" Says="@Texts.Weekday(day)" OnClick="() => _plan = _plan with { Days = _plan.Days ^ bit }">@Texts.WeekdayLetter(day)</Chip>
+            }
+        </div>
+    }
+    @if (_plan.Kind == ScheduleKind.PerWeek) { <Stepper Label="@Texts.TimesAWeek" Value="_plan.TimesPerWeek" ValueChanged="(int n) => _plan = _plan with { TimesPerWeek = n }" Max="7" /> }
+
+    @if (!Device.IsBrowser)
+    {
+        <h3>@Texts.Reminders</h3>
+        @foreach (var t in _times)
+        {
+            <div class="line" @key="t"><input class="field grow" type="time" required aria-label="@Texts.Reminders" @bind="t.At" /><Chip OnClick="() => _times.Remove(t)">@Texts.Remove</Chip></div>
+        }
+        <div class="wrap"><Chip OnClick="() => _times.Add(new() { At = _times.Count == 0 ? new(9, 0) : new((_times[^1].At.Hour + 4) % 24, 0) })">@Texts.AddReminder</Chip></div>
+    }
+
+    @if (Id is not null) { <small>@Texts.FromToday</small> }
+    <button type="button" class="big" disabled="@_saving" @onclick="Save">@(Id is null ? Texts.PlantIt : Texts.Save)</button>
+    @if (Id is not null)
+    {
+        <button type="button" class="big soft" @onclick="() => Leave(s => s.Archive(_habit.Id, !_habit.Archived))">@(_habit.Archived ? Texts.Restore : Texts.Archive)</button>
+        <button type="button" class="big soft danger" @onclick="Delete">@Texts.Delete</button>
+    }
+</div>
+
+@code {
+    sealed class Clock { public TimeOnly At { get; set; } }
+
+    [Parameter] public long? Id { get; set; }
+    readonly List<Clock> _times = [];
+    Habit _habit = new();
+    Schedule _plan = new();
+    string? _name, _unit;
+    int _goal;
+    bool _saving, _gone;
+    string Title => Id is null ? Texts.NewHabit : Texts.EditHabit;
+
+    protected override void OnInitialized()
+    {
+        var all = Garden.Store.All();
+        var old = all.Find(h => h.Habit.Id == Id);
+        if (_gone = Id is not null && old is null) return;
+        // A new habit starts with a plant that isn't in the garden yet.
+        _habit = old?.Habit ?? new Habit { Plant = Plants.All.FirstOrDefault(p => all.TrueForAll(h => h.Habit.Plant != p)) ?? Plants.All[all.Count % Plants.All.Length] };
+        _plan = old?.ScheduleOn(Garden.Today) ?? new Schedule();
+        _goal = Math.Max(_habit.Kind == HabitKind.Count ? _plan.Goal : 8, 1);
+        _times.AddRange(old?.Reminders.Select(r => new Clock { At = r.Time }) ?? []);
+        (_name, _unit) = (_habit.Name, _habit.Unit);
+    }
+
+    async Task Save()
+    {
+        var name = _name?.Trim() ?? "";
+        if (name == "") { await Dialogs.Tell(Title, Texts.NeedsName); return; }
+        if (_plan.Kind == ScheduleKind.Weekdays && (_plan.Days & 127) == 0) { await Dialogs.Tell(Title, Texts.NeedsDay); return; }
+        if (_saving) return; // a second tap must not plant it twice
+        _saving = true;
+        var counts = _habit.Kind == HabitKind.Count;
+        var habit = _habit with { Name = name, Unit = counts ? _unit?.Trim() ?? "" : "" };
+        var plan = _plan with { Goal = counts ? _goal : 1 };
+        List<TimeOnly> times = [.. _times.Select(t => t.At)];
+        var today = Garden.Today;
+        if (!await Change(s => s.Save(habit, plan, times, today))) { _saving = false; return; }
+        if (times.Count > 0 && !Device.IsBrowser && !Device.NotificationsOn) await Device.AskNotifications();
+        await Back(Id is null ? "" : $"habit/{Id}");
+    }
+    async Task Delete() { if (await Dialogs.Ask(Texts.DeleteAsk(_habit.Name), Texts.DeleteWarn, Texts.Delete)) await Leave(s => s.Delete(_habit.Id)); }
+    async Task Leave(Action<Store> change) { if (await Change(change)) Nav.NavigateTo("", replace: true); }
+}

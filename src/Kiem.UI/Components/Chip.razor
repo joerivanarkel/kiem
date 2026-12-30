@@ -1,0 +1,7 @@
+<button type="button" class="chip @(On ? "on" : "")" aria-pressed="@(On ? "true" : "false")" aria-label="@Says" @onclick="OnClick">@ChildContent</button>
+@code {
+    [Parameter] public bool On { get; set; }
+    [Parameter] public string? Says { get; set; }
+    [Parameter] public EventCallback OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

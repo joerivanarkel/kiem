@@ -7,6 +7,10 @@ public enum DayState { None, Done, Partial, Skipped, Missed }
 public static class Plants
 {
     public static readonly string[] All = ["fern", "lavender", "tulip", "sunflower", "poppy"];
+
+    /// <summary>The name of the drawing that shows how a habit is doing.</summary>
+    public static string Image(HabitData h, DateOnly today) { var p = Growth.Calculate(h, today); return Image(h.Habit.Plant, p.Stage, p.Wilted); }
+    public static string Image(string plant, int stage, bool wilted = false) => $"plant_{plant}_{stage}{(wilted && stage > 0 ? "_wilted" : "")}";
 }
 
 public sealed record Habit

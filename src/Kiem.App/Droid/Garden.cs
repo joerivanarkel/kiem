@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Kiem.Core;
+using Kiem.Sqlite;
 
 namespace Kiem.App.Droid;
 
@@ -8,7 +9,7 @@ namespace Kiem.App.Droid;
 public static class Garden
 {
     static readonly Lock Gate = new();
-    static readonly Lazy<Store> Lazy = new(() => new Store(Path.Combine(Context.FilesDir!.AbsolutePath, "kiem.db")));
+    static readonly Lazy<Store> Lazy = new(() => new SqliteStore(Path.Combine(Context.FilesDir!.AbsolutePath, "kiem.db")));
     public static Context Context => Android.App.Application.Context;
     public static Store Store => Lazy.Value;
     public static DateOnly Today => Days.LogicalDay(DateTime.Now);
@@ -47,7 +48,5 @@ public static class Garden
         Widgets.UpdateAll(habits, today);
     }
 
-    public static string Image(HabitData h, DateOnly today) { var p = Growth.Calculate(h, today); return Image(h.Habit.Plant, p.Stage, p.Wilted); }
-    public static string Image(string plant, int stage, bool wilted = false) => $"plant_{plant}_{stage}{(wilted && stage > 0 ? "_wilted" : "")}";
     public static int Drawable(string name) => Context.Resources!.GetIdentifier(name, "drawable", Context.PackageName);
 }
