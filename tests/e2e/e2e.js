@@ -43,6 +43,11 @@ async function test(name, options, run) {
     shot: n => shots ? page.screenshot({ path: path.join(shots, `${n}.png`) }) : null,
     /** Nothing may stick out sideways. */
     fits: async () => assert.equal(await page.evaluate(() => [...document.querySelectorAll('.app, .scroll')].filter(e => e.scrollWidth > e.clientWidth + 1).length), 0, 'content is wider than the screen'),
+    /** The garden picture fills the width in its own proportions, so the sun stays round. */
+    garden: async () => {
+      const s = await page.locator('.scene').evaluate(e => ({ ratio: e.clientWidth / e.clientHeight, full: e.clientWidth === e.parentElement.clientWidth, size: getComputedStyle(e).backgroundSize }));
+      assert.ok(s.full && s.size === 'cover' && Math.abs(s.ratio - 360 / 170) < .03, `garden picture: ${JSON.stringify(s)}`);
+    },
     plant: async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); await ui.press('Plant this habit'); await page.locator('.habit', { hasText: n }).waitFor(); },
   };
   try {
@@ -67,9 +72,7 @@ const tests = [
     await page.locator('.add').click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Water'); await ui.press('Count'); await ui.press('Weekdays'); await ui.fits(); await ui.shot('edit');
     await ui.press('Every day'); await ui.press('Plant this habit'); await ui.sees('0 of 8');
-    // The scene is stretched to the edges, not letterboxed
-    assert.match(await (await page.request.get(url + '_content/Kiem.UI/plants/scene_day.svg')).text(), /preserveAspectRatio="none"/);
-    await ui.fits(); await ui.shot('today');
+    await ui.garden(); await ui.fits(); await ui.shot('today');
     await page.reload(); await ui.sees('1 day streak');
     await page.locator('.open', { hasText: 'Water' }).click();
     await page.locator('.day.today').click(); await ui.press('Change amount');
@@ -130,7 +133,7 @@ const tests = [
     await ui.sees('could not be read'); assert.equal(await ui.page.evaluate(() => localStorage.getItem('kiem:garden:damaged')), 'oops');
     await ui.press('OK'); await ui.plant('Again');
   }],
-  ['wide screen', { viewport: { width: 1280, height: 720 } }, async ui => { await ui.plant('Read'); await ui.fits(); await ui.shot('desktop'); }],
+  ['wide screen', { viewport: { width: 1280, height: 720 } }, async ui => { await ui.plant('Read'); await ui.garden(); await ui.fits(); await ui.shot('desktop'); }],
   ['works offline once installed', { serviceWorkers: 'allow' }, async ui => {
     const { page, context } = ui;
     await ui.plant('Read');

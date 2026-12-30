@@ -22,8 +22,8 @@ function plant(k,s,w){
  ys.forEach((y,i)=>o+=leaf(0,-y,l*(1-i*.15),A[0],g,dk)+leaf(0,-y,l*(1-i*.15),A[1],g,dk));
  if(s>2){const t=w?`translate(${h*.42} ${-h*.62}) rotate(165)`:`translate(0 ${-h})`;o+=`<g transform="${t}">${s==3?`<ellipse cy="-7" rx="7" ry="10" fill="${w?'#b08d5b':COL[k]}"/><path d="M-8-4Q-6 4 0 4Q6 4 8-4Q3-7 0-1Q-3-7-8-4Z" fill="${dk}"/>`:head(k,w)}</g>`}
  return o+mound}
-const svg=(n,w,h,vb,b,fill='')=>fs.writeFileSync(new URL(n+'.svg',out),`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}"${fill}>${b}</svg>\n`);
+const svg=(n,w,h,vb,b)=>fs.writeFileSync(new URL(n+'.svg',out),`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${vb}">${b}</svg>\n`);
 for(const [f,k] of Object.entries({fern:'fern',lavender:'lav',tulip:'tulip',sunflower:'sun',poppy:'poppy'}))for(let s=0;s<5;s++)for(const w of s?[0,1]:[0])svg(`plant_${f}_${s}${w?'_wilted':''}`,92,114,'-46 -112 92 114',plant(k,s,w));
-const scene=(n,sky,hill,d)=>svg(n,720,340,'0 0 360 170',`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="170" fill="url(#g)"/>${d}<path d="M0 118Q100 82 200 112T360 98V170H0Z" fill="${hill}"/><path d="M0 150H360V170H0Z" fill="#3d2519"/>`,' preserveAspectRatio="none"');
+const scene=(n,sky,hill,d)=>svg(n,720,340,'0 0 360 170',`<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="170" fill="url(#g)"/>${d}<path d="M0 118Q100 82 200 112T360 98V170H0Z" fill="${hill}"/><path d="M0 150H360V170H0Z" fill="#3d2519"/>`);
 scene('scene_day',['#bfe4ee','#f1f6cd'],'#a5d294','<circle cx="306" cy="34" r="18" fill="#ffd45e"/>');
 scene('scene_night',['#0f2740','#2d4f5b'],'#1d4a35','<circle cx="306" cy="34" r="14" fill="#f4efcf"/>'+[[40,24],[96,44],[150,18],[215,56],[260,24]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="1.6" fill="#ffffff"/>`).join(''));

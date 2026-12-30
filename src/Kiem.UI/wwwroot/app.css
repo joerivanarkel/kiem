@@ -57,7 +57,8 @@ nav { display: flex; border-top: 1px solid var(--line); }
 
 .date { display: flex; align-items: center; gap: 12px; padding: 14px 20px 12px; }
 .add { width: 48px; height: 48px; border-radius: 24px; font-size: 26px; line-height: 1; font-weight: 600; background: var(--green); color: var(--on-green); }
-.scene { flex: none; height: 180px; background: var(--scene) center / 100% 100%; display: flex; align-items: flex-end; overflow: hidden; }
+/* As wide as the page in the drawing's own proportions; a low screen cuts off sky, never stretches. */
+.scene { flex: none; aspect-ratio: 360 / 170; max-height: 40dvh; background: var(--scene) bottom / cover; display: flex; align-items: flex-end; overflow: hidden; }
 .bed { flex: 1; display: flex; padding: 0 8px 14px; min-width: 0; }
 .bed img { flex: 1 1 0; min-width: 0; height: 136px; object-fit: contain; object-position: bottom; transform-origin: bottom; } .bed.full img { margin: 0 -10px; }
 .spring { animation: spring .32s ease-out; }
