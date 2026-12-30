@@ -2,6 +2,8 @@
 
 A habit tracker for Android where every habit is a plant. Check it off in the app, a widget or a notification and it grows. Miss it and it wilts.
 
+**Download:** [latest APK](https://github.com/joerivanarkel/kiem/releases/latest) (Android 15 or newer)
+
 ## Layout
 
 | Folder | What it holds |
@@ -31,6 +33,26 @@ dotnet test tests/Kiem.Core.Tests
 dotnet build src/Kiem.App -c Release -r android-arm64 -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=<path>/kiem.keystore -p:AndroidSigningKeyAlias=kiem -p:AndroidSigningStorePass=file:<path>/password.txt -p:AndroidSigningKeyPass=file:<path>/password.txt
 ```
 
-Raise `ApplicationVersion` in `Kiem.App.csproj` for every release. Always sign with the same key: Android refuses an update signed with another one, and uninstalling erases the data.
+Always sign with the same key: Android refuses an update signed with another one, and uninstalling erases the data.
+
+## Release
+
+`.github/workflows/build-apk.yml` runs the tests and builds the APK on every push to `master` and every PR (find it under the run's **Artifacts**). A version tag also publishes a GitHub Release with the APK:
+
+```
+git tag v1.1
+git push origin v1.1
+```
+
+The version name comes from the tag and the version code from the workflow's run number, so nothing in `Kiem.App.csproj` needs raising. Don't rename the workflow file: that restarts the run number.
+
+A release needs these repository secrets (*Settings → Secrets and variables → Actions*) and fails without them. Other builds fall back to a debug key, and such an APK can't update an installed Kiem.
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `kiem.keystore` as base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | the password in `password.txt` |
+| `ANDROID_KEY_ALIAS` | `kiem` |
+| `ANDROID_KEY_PASSWORD` | the password in `password.txt` |
 
 Fonts: Gabarito and Figtree, both under the SIL Open Font License (see `Resources/Fonts`).

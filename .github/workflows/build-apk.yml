@@ -1,0 +1,136 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  APP_PROJECT: src/Kiem.App/Kiem.App.csproj
+  TEST_PROJECT: tests/Kiem.Core.Tests/Kiem.Core.Tests.csproj
+  TFM: net11.0-android
+
+jobs:
+  test:
+    name: Unit tests (rules and storage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet test ${{ env.TEST_PROJECT }} -c Release --logger "trx;LogFileName=results.trx"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+
+  build-apk:
+    name: Build APK
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to attach the APK to a GitHub Release on tags
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6       # the Android build tools need a JDK
+        with:
+          distribution: microsoft
+          java-version: '21'
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      # The version code is the run number, so it always goes up. Renaming this file restarts
+      # that count, and Android refuses an update with a lower version code.
+      - name: Work out version
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            if [[ ! "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+              echo "::error::Tag $GITHUB_REF_NAME is not a version like v1.2 or v1.2.3"
+              exit 1
+            fi
+          else
+            version="1.0.$GITHUB_RUN_NUMBER"
+          fi
+          echo "display=$version" >> "$GITHUB_OUTPUT"
+
+      # Repository secrets: ANDROID_KEYSTORE_BASE64 (base64 of the .keystore),
+      # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
+      # Without them a push or PR is signed with a throwaway debug key. A release must have the
+      # real key: Android refuses an update signed with another one, and reinstalling erases the data.
+      - name: Prepare signing
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_B64" && -n "$STORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "args=-p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$RUNNER_TEMP/release.keystore -p:AndroidSigningKeyAlias=$KEY_ALIAS -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:ANDROID_KEY_PASSWORD" >> "$GITHUB_OUTPUT"
+            echo "Signing with release keystore"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "::error::A release needs all four ANDROID_* signing secrets"
+            exit 1
+          else
+            echo "args=" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets missing: APK is signed with the debug key and cannot update an installed Kiem"
+          fi
+
+      - name: Publish APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          dotnet publish ${{ env.APP_PROJECT }}
+          -f ${{ env.TFM }}
+          -c Release
+          -r android-arm64
+          -o out
+          -p:ApplicationDisplayVersion=${{ steps.version.outputs.display }}
+          -p:ApplicationVersion=${{ github.run_number }}
+          ${{ steps.signing.outputs.args }}
+
+      - name: Rename APK
+        shell: bash
+        run: |
+          mv out/*-Signed.apk "out/Kiem-${{ steps.version.outputs.display }}.apk"
+          ls -la out/*.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kiem-apk
+          path: out/Kiem-*.apk
+          if-no-files-found: error
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: out/Kiem-*.apk
+          generate_release_notes: true

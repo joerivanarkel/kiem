@@ -1,8 +1,10 @@
 bin/
 obj/
+out/
 .vs/
 *.user
 # Never commit the signing key
 *.keystore
+*.jks
 password.txt
 *.apk

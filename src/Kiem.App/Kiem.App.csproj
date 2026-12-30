@@ -7,11 +7,12 @@
     <SingleProject>true</SingleProject>
     <ApplicationTitle>Kiem</ApplicationTitle>
     <ApplicationId>app.kiem</ApplicationId>
+    <!-- Overridden by CI: display version from the git tag, version code from the run number -->
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <SupportedOSPlatformVersion>35.0</SupportedOSPlatformVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
-    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
