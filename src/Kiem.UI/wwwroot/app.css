@@ -59,8 +59,13 @@ nav { display: flex; border-top: 1px solid var(--line); }
 .add { width: 48px; height: 48px; border-radius: 24px; font-size: 26px; line-height: 1; font-weight: 600; background: var(--green); color: var(--on-green); }
 /* As wide as the page in the drawing's own proportions; a low screen cuts off sky, never stretches. */
 .scene { flex: none; aspect-ratio: 360 / 170; max-height: 40dvh; background: var(--scene) bottom / cover; display: flex; align-items: flex-end; overflow: hidden; }
-.bed { flex: 1; display: flex; padding: 0 8px 14px; min-width: 0; }
-.bed img { flex: 1 1 0; min-width: 0; height: 136px; object-fit: contain; object-position: bottom; transform-origin: bottom; } .bed.full img { margin: 0 -10px; }
+figure { margin: 0; }
+/* Every plant keeps room for its label; a garden that outgrows the screen scrolls sideways. */
+.bed { flex: 1; display: flex; padding: 0 8px 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bed figure { flex: 1 0 76px; min-width: 0; }
+.bed img { display: block; width: 100%; height: 136px; object-fit: contain; object-position: bottom; transform-origin: bottom; }
+/* The labels stand in the soil, which is dark by day and by night. */
+.bed figcaption { height: 14px; font-size: 10px; line-height: 14px; font-weight: 600; text-align: center; color: #f3ead8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spring { animation: spring .32s ease-out; }
 @keyframes spring { from { transform: scaleY(.9); } 50% { transform: scaleY(1.06); } }
 @media (prefers-reduced-motion: reduce) { .spring { animation: none; } }
@@ -87,9 +92,7 @@ nav { display: flex; border-top: 1px solid var(--line); }
 .rate span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rate > i { height: 16px; border-radius: 8px; background: var(--soft); overflow: hidden; } .rate i i { display: block; height: 100%; border-radius: 8px; background: var(--green); }
 
-.plants { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.plants button { background: var(--soft); border: 3px solid var(--soft); border-radius: 12px; padding: 3px; } .plants .on { border-color: var(--green); }
-.plants img { width: 100%; height: 64px; object-fit: contain; }
+.seed img { width: 84px; height: 44px; object-fit: cover; object-position: bottom; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; } .week .chip { min-width: 0; padding: 0; }
 .rows { display: flex; flex-direction: column; } .row { display: flex; align-items: center; gap: 8px; min-height: 57px; text-align: left; border-bottom: 1px solid var(--line); }
 .row .field { width: auto; min-height: 44px; font-size: 16px; border: 0; }

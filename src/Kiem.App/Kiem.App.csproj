@@ -19,7 +19,8 @@
     <MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" ForegroundScale="1" Color="#17402b" />
     <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#17402b" BaseSize="160,160" />
     <!-- The same drawings as the pages use, as Android images for widgets and notifications -->
-    <MauiImage Include="../Kiem.UI/wwwroot/plants/plant_*.svg" />
+    <MauiImage Include="../Kiem.UI/wwwroot/plants/plant_*.svg" BaseSize="72,89" />
+    <MauiImage Include="../Kiem.UI/wwwroot/plants/scene_*.svg" BaseSize="360,170" />
     <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="11.0.20" />
     <ProjectReference Include="../Kiem.Core/Kiem.Core.csproj" />

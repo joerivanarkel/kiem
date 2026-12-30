@@ -6,8 +6,8 @@
     @for (var i = 0; i < _active.Count; i++)
     {
         var n = i;
-        var h = _active[i];
-        <div class="line manage" @key="h.Id"><img src="@Pic(Plants.Image(h.Plant, 4))" alt="" /><b class="grow">@h.Name</b>
+        var h = _active[i].Habit;
+        <div class="line manage" @key="h.Id"><img src="@Pic(Plants.Image(_active[i], Today))" alt="" /><b class="grow">@h.Name</b>
             <button type="button" class="chip" aria-label="@($"{h.Name}: ↑")" disabled="@(n == 0)" @onclick="() => Move(n, -1)">↑</button>
             <button type="button" class="chip" aria-label="@($"{h.Name}: ↓")" disabled="@(n == _active.Count - 1)" @onclick="() => Move(n, 1)">↓</button></div>
     }
@@ -20,18 +20,19 @@
 </div>
 
 @code {
-    List<Habit> _active = [], _archived = [];
+    List<HabitData> _active = [];
+    List<Habit> _archived = [];
     protected override void Load()
     {
-        var all = Garden.Store.All().ConvertAll(h => h.Habit);
-        _active = all.FindAll(h => !h.Archived);
-        _archived = all.FindAll(h => h.Archived);
+        var all = Garden.Store.All();
+        _active = all.FindAll(h => !h.Habit.Archived);
+        _archived = all.ConvertAll(h => h.Habit).FindAll(h => h.Archived);
     }
     Task Move(int n, int d)
     {
         if (n + d < 0 || n + d >= _active.Count) return Task.CompletedTask;
         (_active[n], _active[n + d]) = (_active[n + d], _active[n]);
-        long[] order = [.. _active.Concat(_archived).Select(h => h.Id)];
+        long[] order = [.. _active.Select(h => h.Habit).Concat(_archived).Select(h => h.Id)];
         return Change(s => s.Reorder(order));
     }
 }

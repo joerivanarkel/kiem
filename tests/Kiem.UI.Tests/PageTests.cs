@@ -10,7 +10,7 @@ public sealed class TodayTests : UiTest
     [Fact] public void Checking_grows_the_plant_and_undo_shrinks_it()
     {
         var id = Garden.Add("Read"); var ui = Open("");
-        ui.Shows("1 to go"); Assert.Contains("plant_fern_0", ui.Find(".bed img").GetAttribute("src"));
+        ui.Shows("1 to go"); Assert.Equal("Read", ui.Find(".bed figcaption").TextContent); Assert.Contains("plant_seed_0", ui.Find(".bed img").GetAttribute("src"));
         ui.Tap(".check");
         ui.Shows("All done"); ui.Shows("1 day streak"); Assert.Contains("plant_fern_1", ui.Find(".bed img").GetAttribute("src")); Assert.True(Store.Get(id)!.IsDone(Today));
         ui.Tap(".check");
@@ -63,27 +63,28 @@ public sealed class EditTests : UiTest
     [Fact] public void Plants_a_habit_with_everything()
     {
         Garden.Add("Other"); var ui = Open("new");
-        ui.Press("Plant this habit"); ui.Shows("Give the habit a name."); ui.Press("OK");
+        ui.Press("Plant the seed"); ui.Shows("Give the habit a name."); ui.Press("OK");
         ui.Type("input", " Water ");
-        ui.Press("Tulip"); ui.Press("Count"); ui.Press("Goal per day: Less"); ui.Type("input", "cups", 1);
+        ui.Shows("mystery seed"); ui.Press("Count"); ui.Press("Goal per day: Less"); ui.Type("input", "cups", 1);
         ui.Press("Weekdays"); ui.Press("Monday"); ui.Press("Sunday");
         ui.Press("Add reminder"); ui.Press("Add reminder"); ui.Pick("07:15");
-        ui.Press("Plant this habit");
+        ui.Press("Plant the seed");
         Eventually(() => Assert.Equal("", At));
         var h = Store.All()[1]; var plan = h.ScheduleOn(Today);
-        Assert.Equal(("Water", "tulip", "cups", HabitKind.Count), (h.Habit.Name, h.Habit.Plant, h.Habit.Unit, h.Habit.Kind));
+        Assert.Equal(("Water", "cups", HabitKind.Count), (h.Habit.Name, h.Habit.Unit, h.Habit.Kind));
+        Assert.Contains(h.Habit.Plant, Plants.All); Assert.NotEqual(Store.All()[0].Habit.Plant, h.Habit.Plant);
         Assert.Equal((ScheduleKind.Weekdays, 0b0111110, 7), (plan.Kind, plan.Days, plan.Goal));
         Assert.Equal([new(7, 15), new(13, 0)], h.Reminders.Select(r => r.Time));
         Assert.Equal(["ask"], Phone.Calls);
     }
     [Fact] public void Weekday_buttons_have_their_own_letters() { var ui = Open("new"); ui.Press("Weekdays"); Assert.Equal("MTWTFSS", string.Concat(ui.FindAll(".week button").Select(b => b.TextContent))); }
-    [Fact] public void Needs_a_weekday() { var ui = Open("new"); ui.Type("input", "x"); ui.Press("Weekdays"); foreach (var i in Enumerable.Range(0, 7)) ui.Press(Texts.Weekday(i)); ui.Press("Plant this habit"); ui.Shows("Choose at least one weekday."); Assert.Empty(Store.All()); }
+    [Fact] public void Needs_a_weekday() { var ui = Open("new"); ui.Type("input", "x"); ui.Press("Weekdays"); foreach (var i in Enumerable.Range(0, 7)) ui.Press(Texts.Weekday(i)); ui.Press("Plant the seed"); ui.Shows("Choose at least one weekday."); Assert.Empty(Store.All()); }
     [Fact] public void Changes_a_habit()
     {
         var id = Garden.Add("Read", new() { Kind = ScheduleKind.PerWeek }, times: new TimeOnly(9, 0)); var ui = Open($"habit/{id}/edit");
-        ui.Press("Times a week: More"); ui.Press("Remove"); ui.Type("input", "Books"); ui.Press("Save");
+        ui.Press("Times a week: More"); ui.Press("Remove"); ui.Type("input", "Books"); ui.Hides("mystery seed"); ui.Press("Save");
         Eventually(() => Assert.Equal($"habit/{id}", At));
-        var h = Store.Get(id)!; Assert.Equal(("Books", 4, 0), (h.Habit.Name, h.ScheduleOn(Today).TimesPerWeek, h.Reminders.Count));
+        var h = Store.Get(id)!; Assert.Equal(("Books", "fern", 4, 0), (h.Habit.Name, h.Habit.Plant, h.ScheduleOn(Today).TimesPerWeek, h.Reminders.Count));
     }
     [Fact] public void Browser_hides_reminders_but_keeps_them() { Phone.IsBrowser = true; var id = Garden.Add("Read", times: new TimeOnly(9, 0)); var ui = Open($"habit/{id}/edit"); ui.Hides("Reminders"); ui.Press("Save"); Eventually(() => Assert.Equal($"habit/{id}", At)); Assert.Single(Store.Get(id)!.Reminders); }
     [Fact] public void Archives() { var id = Garden.Add("Read"); var ui = Open($"habit/{id}/edit"); ui.Press("Archive"); Eventually(() => Assert.Equal("", At)); Assert.True(Store.Get(id)!.Habit.Archived); }
@@ -143,7 +144,7 @@ public sealed class LayoutTests : UiTest
     [Fact] public void Every_drawing_exists()
     {
         var folder = Path.Combine(Root(), "src/Kiem.UI/wwwroot/plants");
-        foreach (var p in Plants.All) for (var stage = 0; stage < 5; stage++) foreach (var wilted in new[] { false, true }) Assert.True(File.Exists(Path.Combine(folder, Plants.Image(p, stage, wilted) + ".svg")));
+        foreach (var p in Plants.All) for (var stage = 0; stage < Growth.Stages.Length; stage++) foreach (var wilted in new[] { false, true }) Assert.True(File.Exists(Path.Combine(folder, Plants.Image(p, stage, wilted) + ".svg")));
     }
     static string Root() { var d = AppContext.BaseDirectory; while (!Directory.Exists(Path.Combine(d, "src/Kiem.UI"))) d = Path.GetDirectoryName(d)!; return d; }
 }

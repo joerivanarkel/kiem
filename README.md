@@ -24,7 +24,8 @@ A habit tracker where every habit is a plant, as an **Android app** and a **webs
 - A day starts at 03:00.
 - One miss wilts the plant and resets the streak. Every further miss in a row costs a growth stage. One check-off revives it.
 - A skipped day is neutral. A partly done count is a miss.
-- A perfect week is worth 7 growth points on every schedule. Stages begin at 0, 1, 7, 21 and 45 points.
+- A perfect week is worth 7 growth points on every schedule. There are 20 stages: a sprout from 1 point, a young plant from 7, buds from 21, bloom from 45, a tree from 90 and a grand old one at 180, with smaller steps in between.
+- A new habit is a seed. What grows from it is random, and a kind that isn't in the garden yet while there is one.
 - "Times per week" runs Monday to Sunday and is judged when the week is over. The first, incomplete week is never a miss.
 - Streak and growth are calculated from the history and never stored, so correcting a day corrects everything.
 
@@ -46,7 +47,7 @@ npm ci
 node e2e.js ../../out/wwwroot shots
 ```
 
-GitHub runs all of these and builds the APK on every push and PR, so a package upgrade that breaks something fails there. **Not covered:** widgets, notifications, alarms, and the app's own window on a phone. After upgrading MAUI or anything Android, install the APK and check: open the app over an existing one with its data intact, the back button, dark mode, the keyboard on the edit page, export and import, a reminder with its buttons, and all three widgets.
+GitHub runs all of these and builds the APK on every push and PR, so a package upgrade that breaks something fails there. **Not covered:** widgets, notifications, alarms, and the app's own window on a phone. After upgrading MAUI or anything Android, install the APK and check: open the app over an existing one with its data intact, the back button, dark mode, the keyboard on the edit page, export and import, a reminder with its buttons, and all three widgets, the one for today also made tall enough to show the garden.
 
 ## Build
 
