@@ -9,13 +9,7 @@
     <h3>@Texts.Name</h3>
     <input class="field" maxlength="40" placeholder="@Texts.NameHint" aria-label="@Texts.Name" @bind="_name" @bind:event="oninput" />
 
-    <h3>@Texts.Plant</h3>
-    <div class="plants">
-        @foreach (var p in Plants.All)
-        {
-            <button type="button" class="@(p == _habit.Plant ? "on" : "")" aria-pressed="@(p == _habit.Plant ? "true" : "false")" aria-label="@Texts.PlantName(p)" @onclick="() => _habit = _habit with { Plant = p }"><img src="@Pic(Plants.Image(p, 4))" alt="" /></button>
-        }
-    </div>
+    @if (Id is null) { <div class="line seed"><img src="@Pic(Plants.Image(Plants.All[0], 0))" alt="" /><p>@Texts.Seed</p></div> }
 
     <h3>@Texts.Type</h3>
     <div class="wrap">
@@ -82,8 +76,7 @@
         var all = Garden.Store.All();
         var old = all.Find(h => h.Habit.Id == Id);
         if (_gone = Id is not null && old is null) return;
-        // A new habit starts with a plant that isn't in the garden yet.
-        _habit = old?.Habit ?? new Habit { Plant = Plants.All.FirstOrDefault(p => all.TrueForAll(h => h.Habit.Plant != p)) ?? Plants.All[all.Count % Plants.All.Length] };
+        _habit = old?.Habit ?? new Habit { Plant = Plants.Seed(all.Select(h => h.Habit.Plant)) };
         _plan = old?.ScheduleOn(Garden.Today) ?? new Schedule();
         _goal = Math.Max(_habit.Kind == HabitKind.Count ? _plan.Goal : 8, 1);
         _times.AddRange(old?.Reminders.Select(r => new Clock { At = r.Time }) ?? []);

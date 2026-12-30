@@ -6,11 +6,11 @@
     <button type="button" class="add" aria-label="@Texts.Add" @onclick="Add">+</button>
 </header>
 <div class="scene" aria-hidden="true">
-    <div class="bed @(_all.Count > 3 ? "full" : "")">
+    <div class="bed" tabindex="-1">
         @foreach (var h in _all)
         {
             var tapped = h.Habit.Id == _tapped;
-            <img @key="(h.Habit.Id, tapped ? _taps : 0)" class="@(tapped ? "spring" : "")" src="@Pic(Plants.Image(h, Today))" alt="" />
+            <figure @key="h.Habit.Id"><img @key="tapped ? _taps : 0" class="@(tapped ? "spring" : "")" src="@Pic(Plants.Image(h, Today))" alt="" /><figcaption>@Texts.PlantName(h, Today)</figcaption></figure>
         }
     </div>
 </div>

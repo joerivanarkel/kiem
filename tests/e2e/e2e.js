@@ -52,13 +52,13 @@ async function test(name, { at, ...options }, run) {
     },
     /** Moves the clock and shows the page again, like picking up the phone later. */
     later: async at => { await page.clock.setFixedTime(new Date(`${at}+01:00`)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); },
-    /** Drawings in the garden, such as "fern_1_wilted". */
+    /** Stages of the plants in the garden, such as "1_wilted". Which plants they are is a surprise. */
     drawn: async (...names) => {
-      const now = () => page.locator('.bed img').evaluateAll(all => all.map(i => i.src.match(/plant_(.+)\.svg/)[1]).join());
+      const now = () => page.locator('.bed img').evaluateAll(all => all.map(i => i.src.match(/plant_[a-z]+_(.+)\.svg/)[1]).join());
       for (const until = Date.now() + 10000; await now() !== names.join() && Date.now() < until;) await page.waitForTimeout(50);
       assert.equal(await now(), names.join());
     },
-    plant: async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); await ui.press('Plant this habit'); await page.locator('.habit', { hasText: n }).waitFor(); },
+    plant: async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); await ui.press('Plant the seed'); await page.locator('.habit', { hasText: n }).waitFor(); },
   };
   try {
     await page.goto(url);
@@ -81,7 +81,7 @@ const tests = [
     await page.locator('.check').click(); await ui.sees('All done');
     await page.locator('.add').click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Water'); await ui.press('Count'); await ui.press('Weekdays'); await ui.fits(); await ui.shot('edit');
-    await ui.press('Every day'); await ui.press('Plant this habit'); await ui.sees('0 of 8');
+    await ui.press('Every day'); await ui.press('Plant the seed'); await ui.sees('0 of 8');
     await ui.garden(); await ui.fits(); await ui.shot('today');
     await page.reload(); await ui.sees('1 day streak');
     await page.locator('.open', { hasText: 'Water' }).click();
@@ -152,15 +152,49 @@ const tests = [
     await page.goto(url + 'habit/1'); await page.locator('.calendar').waitFor(); await ui.press('Back'); await page.locator('.check').click(); await ui.sees('All done');
   }],
 
+  ['a seed is a surprise, and in the end a tree', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('kiem:garden')));
+    for (const n of ['One', 'Two', 'Three']) await ui.plant(n);
+    await ui.drawn('0', '0', '0');
+    const labels = () => page.locator('.bed figcaption').allInnerTexts(); assert.deepEqual(await labels(), Array(3).fill('Mystery seed'));
+    const kinds = (await saved()).habits.map(h => h.habit.plant); assert.equal(new Set(kinds).size, 3, 'three different plants');
+    // The first has been kept up for 100 days and the second for 200.
+    await page.evaluate(() => {
+      const g = JSON.parse(localStorage.getItem('kiem:garden'));
+      [100, 200].forEach((n, i) => { g.habits[i].entries = Array.from({ length: n }, (_, d) => ({ habitId: g.habits[i].habit.id, day: new Date(Date.UTC(2026, 11, 30 - d)).toISOString().slice(0, 10), amount: 1, skipped: false })); });
+      localStorage.setItem('kiem:garden', JSON.stringify(g));
+    });
+    await page.reload(); await ui.drawn('16', '19', '0'); await ui.shot('trees');
+    assert.deepEqual((await saved()).habits.map(h => h.habit.plant), kinds, 'a plant stays what it is');
+    const [one, two, three] = await labels(); assert.equal(three, 'Mystery seed'); assert.ok(one !== two && ![one, two].includes('Mystery seed'), 'grown plants are labelled');
+    await page.locator('.open', { hasText: 'One' }).click(); await ui.sees('15 growth points to the next stage'); await ui.press('Back');
+    await page.locator('.open', { hasText: 'Two' }).click(); await ui.sees('A grand old tree'); assert.equal(await page.locator('.portrait figcaption').innerText(), two); await ui.shot('tree');
+  }],
+  ['every kind of plant, side by side', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    const kinds = ['fern', 'lavender', 'tulip', 'sunflower', 'poppy', 'daisy', 'star', 'lollipop', 'pinwheel', 'cloud', 'lantern', 'cactus', 'mushroom', 'flytrap', 'strawberry'];
+    const show = async (some, name, language = 'en') => {
+      await page.evaluate(([some, language]) => localStorage.setItem('kiem:garden', JSON.stringify({ lastId: some.length, snoozes: [], settings: { language }, habits: some.map((plant, i) => ({
+        habit: { id: i + 1, name: plant, plant, kind: 'Check', unit: '', order: i, archived: false, created: '2026-01-01' }, schedules: [{ habitId: i + 1, validFrom: '2026-01-01', kind: 'Daily', days: 127, timesPerWeek: 3, goal: 1 }], reminders: [],
+        entries: Array.from({ length: 50 + i % 3 * 65 }, (_, d) => ({ habitId: i + 1, day: new Date(Date.UTC(2026, 11, 30 - d)).toISOString().slice(0, 10), amount: 1, skipped: false })) })) })), [some, language]);
+      await page.reload(); await page.locator('.bed img').nth(some.length - 1).waitFor(); await page.waitForLoadState('networkidle');
+      assert.ok(await page.locator('.bed img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'every drawing loads');
+      assert.equal(new Set(await page.locator('.bed figcaption').allInnerTexts()).size, some.length, 'every plant has its own label');
+      assert.deepEqual(await page.locator('.bed figcaption').evaluateAll(all => all.filter(l => l.scrollWidth > l.clientWidth).map(l => l.textContent)), [], 'labels are readable');
+      await page.locator('.bed img').last().scrollIntoViewIfNeeded(); await ui.fits(); await ui.garden(); await ui.shot(name);
+    };
+    await show(kinds.slice(5, 9), 'garden-four'); await show(kinds, 'garden-full'); await show(kinds, 'garden-dutch', 'nl');
+  }],
   // Wednesday 30 December 2026 and the days after it.
   ['a miss wilts the plant and one check-off revives it', { at: '2026-12-30T12:00' }, async ui => {
     const { page } = ui;
-    await ui.plant('Read'); await ui.drawn('fern_0');
-    await page.locator('.check').click(); await ui.drawn('fern_1'); await ui.sees('1 day streak');
-    await ui.later('2026-12-31T12:00'); await ui.sees('1 to go'); await ui.drawn('fern_1');
-    await page.locator('.check').click(); await ui.sees('2 day streak');
-    await ui.later('2027-01-02T12:00'); await ui.sees('Needs you today'); await ui.drawn('fern_1_wilted');
-    await page.locator('.check').click(); await ui.sees('1 day streak'); await ui.drawn('fern_1');
+    await ui.plant('Read'); await ui.drawn('0');
+    await page.locator('.check').click(); await ui.drawn('1'); await ui.sees('1 day streak');
+    await ui.later('2026-12-31T12:00'); await ui.sees('1 to go'); await ui.drawn('1');
+    await page.locator('.check').click(); await ui.sees('2 day streak'); await ui.drawn('2');
+    await ui.later('2027-01-02T12:00'); await ui.sees('Needs you today'); await ui.drawn('2_wilted');
+    await page.locator('.check').click(); await ui.sees('1 day streak'); await ui.drawn('3');
     await page.locator('.open').click(); assert.deepEqual(await page.locator('.numbers b').allInnerTexts(), ['1', '2', '3']);
   }],
   ['a day lasts until 03:00', { at: '2026-12-30T23:00' }, async ui => {
@@ -176,15 +210,15 @@ const tests = [
     await ui.later('2026-12-31T12:00'); await ui.sees('1 to go');
     await page.locator('.open').click(); await ui.press('Skip today'); await page.locator('.day.today.skipped').waitFor();
     await ui.press('Back'); await ui.sees('Skipped today'); await ui.sees('All done');
-    await ui.later('2027-01-01T12:00'); await ui.sees('1 day streak'); await ui.drawn('fern_1');
+    await ui.later('2027-01-01T12:00'); await ui.sees('1 day streak'); await ui.drawn('1');
   }],
   ['schedules decide what is asked today', { at: '2026-12-30T12:00' }, async ui => {
     const { page } = ui;
     const fill = async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); };
     await fill('Sport'); await ui.press('Weekdays');
     for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Friday', 'Saturday', 'Sunday']) await ui.press(day);
-    await ui.press('Plant this habit'); await ui.sees('Nothing planned today');
-    await fill('Run'); await ui.press('Per week'); await ui.press('Times a week: Less'); await ui.press('Plant this habit');
+    await ui.press('Plant the seed'); await ui.sees('Nothing planned today');
+    await fill('Run'); await ui.press('Per week'); await ui.press('Times a week: Less'); await ui.press('Plant the seed');
     await ui.sees('0 of 2 this week'); assert.equal(await page.locator('.habit').count(), 1);
     await page.locator('.check').click(); await ui.sees('1 of 2 this week');
     await ui.later('2026-12-31T12:00'); await page.locator('.habit', { hasText: 'Sport' }).waitFor(); await ui.sees('2 to go');
@@ -207,7 +241,7 @@ const tests = [
     const { page } = ui;
     await page.locator('.add').click(); await page.getByRole('textbox', { name: 'Name' }).fill('Water'); await ui.press('Count');
     for (let i = 0; i < 6; i++) await ui.press('Goal per day: Less');
-    await page.getByRole('textbox', { name: 'Unit' }).fill('glasses'); await ui.press('Plant this habit');
+    await page.getByRole('textbox', { name: 'Unit' }).fill('glasses'); await ui.press('Plant the seed');
     await ui.sees('0 of 2 glasses'); await page.locator('.check').click(); await ui.sees('1 of 2 glasses'); await ui.sees('1 to go');
     await page.locator('.check').click(); await ui.sees('2 of 2 glasses'); await ui.sees('All done');
     await page.locator('.open').click(); await page.locator('.day.today').click(); await ui.press('Change amount');
@@ -219,10 +253,10 @@ const tests = [
   }],
   ['a habit needs a name and a day', {}, async ui => {
     const { page } = ui;
-    await ui.press('Plant your first habit'); await ui.press('Plant this habit'); await ui.sees('Give the habit a name.'); await ui.press('OK');
+    await ui.press('Plant your first habit'); await ui.press('Plant the seed'); await ui.sees('Give the habit a name.'); await ui.press('OK');
     await page.getByRole('textbox', { name: 'Name' }).fill('Read'); await ui.press('Weekdays');
     for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) await ui.press(day);
-    await ui.press('Plant this habit'); await ui.sees('Choose at least one weekday.'); await ui.press('OK');
+    await ui.press('Plant the seed'); await ui.sees('Choose at least one weekday.'); await ui.press('OK');
     assert.equal(await page.evaluate(() => localStorage.getItem('kiem:garden')), null);
   }],
   ['the archive keeps the history', {}, async ui => {

@@ -54,9 +54,19 @@ public static class Texts
         ScheduleKind.PerWeek => P($"{s.TimesPerWeek} times a week", $"{s.TimesPerWeek} keer per week"),
         _ => string.Join(", ", Enumerable.Range(0, 7).Where(i => (s.Days & 1 << i) != 0).Select(WeekdayShort)),
     };
-    public static string Stage(Progress p) => p.Wilted ? P("Wilted. One check-off revives it.", "Verwelkt. Eén keer afvinken helpt.") :
-        p.PointsToNextStage is not { } n ? P("In full bloom", "In volle bloei") :
-        p.Stage == 3 ? P($"{n} growth {(n == 1 ? "point" : "points")} until it blooms", $"Nog {n} {(n == 1 ? "groeipunt" : "groeipunten")} tot de bloei") : P($"{n} growth {(n == 1 ? "point" : "points")} to the next stage", $"Nog {n} {(n == 1 ? "groeipunt" : "groeipunten")} tot de volgende fase");
+    public static string Stage(Progress p)
+    {
+        if (p.Wilted) return P("Wilted. One check-off revives it.", "Verwelkt. Eén keer afvinken helpt.");
+        if (p.PointsToNextStage is not { } n) return P("A grand old tree", "Een machtige oude boom");
+        var points = n == 1 ? P("1 growth point", "Nog 1 groeipunt") : P($"{n} growth points", $"Nog {n} groeipunten");
+        return points + (p.Stage + 1) switch
+        {
+            Growth.Bloom => P(" until it blooms", " tot de bloei"),
+            Growth.Tree => P(" until it becomes a tree", " tot het een boom wordt"),
+            _ when p.Stage + 2 == Growth.Stages.Length => P(" until it is a grand old tree", " tot het een machtige oude boom is"),
+            _ => P(" to the next stage", " tot de volgende fase"),
+        };
+    }
     public static string DonePerWeek => P("Done per week number", "Gedaan per weeknummer");
     public static string Average(double a, string unit) => P($"On average {a.ToString("0.#", Culture)} {unit} on days you logged something", $"Gemiddeld {a.ToString("0.#", Culture)} {unit} op dagen dat je iets bijhield");
     public static string SkipToday => P("Skip today", "Vandaag overslaan");
@@ -78,8 +88,28 @@ public static class Texts
     public static string EditHabit => P("Edit habit", "Gewoonte wijzigen");
     public static string Name => P("Name", "Naam");
     public static string NameHint => P("For example: Read", "Bijvoorbeeld: Lezen");
-    public static string Plant => P("Plant", "Plant");
-    public static string PlantName(string p) => p switch { "fern" => P("Fern", "Varen"), "lavender" => P("Lavender", "Lavendel"), "tulip" => P("Tulip", "Tulp"), "sunflower" => P("Sunflower", "Zonnebloem"), _ => P("Poppy", "Klaproos") };
+    /// <summary>The name on a plant's label. A seed keeps its secret.</summary>
+    public static string PlantName(HabitData h, DateOnly today) => Growth.Calculate(h, today).Stage == 0 ? P("Mystery seed", "Geheim zaadje") : PlantName(h.Habit.Plant);
+    public static string PlantName(string plant) => plant switch
+    {
+        "fern" => P("Fern", "Varen"),
+        "lavender" => P("Lavender", "Lavendel"),
+        "tulip" => P("Tulip", "Tulp"),
+        "sunflower" => P("Sunflower", "Zonnebloem"),
+        "poppy" => P("Poppy", "Klaproos"),
+        "daisy" => P("Daisy", "Madeliefje"),
+        "star" => P("Starflower", "Sterrenbloem"),
+        "lollipop" => P("Lollipop", "Lolly"),
+        "pinwheel" => P("Pinwheel", "Molentje"),
+        "cloud" => P("Cloudlet", "Wolkje"),
+        "lantern" => P("Lantern", "Lampion"),
+        "cactus" => P("Cactus", "Cactus"),
+        "mushroom" => P("Mushroom", "Paddenstoel"),
+        "flytrap" => P("Flytrap", "Vliegenvanger"),
+        "strawberry" => P("Strawberry", "Aardbei"),
+        _ => throw new ArgumentOutOfRangeException(nameof(plant), plant, "This plant has no name."),
+    };
+    public static string Seed => P("A mystery seed. Nobody knows what will grow from it, not even the seed.", "Een geheimzinnig zaadje. Niemand weet wat eruit groeit, het zaadje zelf ook niet.");
     public static string Type => P("Type", "Soort");
     public static string Check => P("Done or not", "Wel of niet");
     public static string Count => P("Count", "Aantal");
@@ -93,7 +123,7 @@ public static class Texts
     public static string Reminders => P("Reminders", "Herinneringen");
     public static string AddReminder => P("Add reminder", "Herinnering toevoegen");
     public static string Remove => P("Remove", "Verwijderen");
-    public static string PlantIt => P("Plant this habit", "Plant deze gewoonte");
+    public static string PlantIt => P("Plant the seed", "Plant het zaadje");
     public static string Save => P("Save", "Opslaan");
     public static string FromToday => P("A new schedule or goal applies from today. Earlier days keep their own.", "Een nieuw schema of doel geldt vanaf vandaag. Eerdere dagen houden hun eigen.");
     public static string NeedsName => P("Give the habit a name.", "Geef de gewoonte een naam.");

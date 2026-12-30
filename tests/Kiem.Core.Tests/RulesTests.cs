@@ -16,11 +16,26 @@ public class RulesTests
     public void Day_starts_at_three(string now, string day) => Assert.Equal(DateOnly.Parse(day), Days.LogicalDay(DateTime.Parse(now)));
 
     [Fact] public void Open_today_is_not_a_miss() { var p = P(H(Daily, R(0, 4)), 5); Assert.Equal((5, false), (p.Streak, p.Wilted)); }
-    [Fact] public void First_miss_wilts_and_resets_the_streak_but_keeps_growth() { var p = P(H(Daily, R(0, 7)), 9); Assert.Equal((0, true, 2, 8.0), (p.Streak, p.Wilted, p.Stage, p.Points)); }
+    [Fact] public void First_miss_wilts_and_resets_the_streak_but_keeps_growth() { var p = P(H(Daily, R(0, 7)), 9); Assert.Equal((0, true, 5, 8.0), (p.Streak, p.Wilted, p.Stage, p.Points)); }
     [Fact] public void Second_and_third_miss_drop_a_stage_each()
     {
         var h = H(Daily, R(0, 24));
-        Assert.Equal(3, P(h, 26).Stage); Assert.Equal((2, 7.0), (P(h, 27).Stage, P(h, 27).Points)); Assert.Equal(1, P(h, 28).Stage); Assert.Equal(0, P(h, 29).Stage); Assert.Equal(0, P(h, 60).Stage);
+        Assert.Equal(9, P(h, 26).Stage); Assert.Equal((8, 17.0), (P(h, 27).Stage, P(h, 27).Points)); Assert.Equal(7, P(h, 28).Stage); Assert.Equal(6, P(h, 29).Stage); Assert.Equal(0, P(h, 60).Stage);
+    }
+    [Theory, InlineData(89, 15, 1), InlineData(90, 16, 25), InlineData(179, 18, 1), InlineData(180, 19, null), InlineData(400, 19, null)]
+    public void Long_ones_grow_into_trees(int days, int stage, int? next) { var p = P(H(Daily, R(0, days - 1)), days - 1); Assert.Equal((stage, next), (p.Stage, p.PointsToNextStage)); }
+    [Fact] public void Twenty_stages_that_only_go_up() { Assert.Equal(20, Growth.Stages.Length); Assert.Equal(Growth.Stages.Distinct().Order(), Growth.Stages); Assert.Equal((45, 90), (Growth.Stages[Growth.Bloom], Growth.Stages[Growth.Tree])); }
+    [Fact] public void All_seeds_look_alike() { Assert.Single(Plants.All.Select(p => Plants.Image(p, 0)).Distinct()); Assert.Equal(Plants.All.Length, Plants.All.Select(p => Plants.Image(p, 1)).Distinct().Count()); }
+    [Fact] public void Every_plant_has_its_own_label_and_a_seed_keeps_its_secret()
+    {
+        Assert.Equal(Plants.All.Length, Plants.All.Select(Texts.PlantName).Distinct().Count());
+        Assert.NotEqual(Texts.PlantName("fern"), Texts.PlantName(H(Daily, []), Mon)); Assert.Equal(Texts.PlantName("fern"), Texts.PlantName(H(Daily, [0]), Mon));
+    }
+    [Fact] public void A_seed_is_a_kind_the_garden_lacks_while_there_is_one()
+    {
+        for (var i = 0; i < 50; i++) Assert.Equal("cactus", Plants.Seed(Plants.All.Where(p => p != "cactus")));
+        Assert.Contains(Plants.Seed(Plants.All), Plants.All);
+        Assert.True(Enumerable.Range(0, 200).Select(_ => Plants.Seed([])).Distinct().Count() > 5);
     }
     [Fact] public void One_check_off_revives() { var p = P(H(Daily, [.. R(0, 7), 9]), 9); Assert.Equal((1, false), (p.Streak, p.Wilted)); }
     [Fact] public void Separate_misses_do_not_drop_a_stage() => Assert.Equal(8, P(H(Daily, [.. R(0, 6), 8]), 10).Points);
@@ -29,7 +44,7 @@ public class RulesTests
     {   // 1 Nov to 26 Dec, missed 4 Nov and 8-9 Dec, skipped 19 Dec
         int[] off = [2, 36, 37, 47];
         var p = P(H(Daily, [.. R(-1, 54).Except(off)], [47], new(2026, 11, 1)), 55);
-        Assert.Equal((16, 33, 52, 3, 22), (p.Streak, p.LongestStreak, p.TimesDone, p.Stage, p.PointsToNextStage!.Value));
+        Assert.Equal((16, 33, 52, 11, 1), (p.Streak, p.LongestStreak, p.TimesDone, p.Stage, p.PointsToNextStage!.Value));
     }
     [Fact] public void Partial_count_is_a_miss()
     {
@@ -38,7 +53,7 @@ public class RulesTests
     }
     [Fact] public void Unplanned_weekdays_are_neutral() { var p = P(H(new() { Kind = ScheduleKind.Weekdays, Days = 0b0010101 }, [0, 2, 4]), 7); Assert.Equal((3, 7.0, false), (p.Streak, Math.Round(p.Points, 6), p.Wilted)); }
 
-    [Fact] public void Weekly_streak_counts_weeks() { var p = P(H(Thrice, [0, 2, 4, 7, 8, 9]), 10); Assert.Equal((2, 14.0, true), (p.Streak, Math.Round(p.Points, 6), p.StreakInWeeks)); Assert.Equal(2, p.Stage); }
+    [Fact] public void Weekly_streak_counts_weeks() { var p = P(H(Thrice, [0, 2, 4, 7, 8, 9]), 10); Assert.Equal((2, 14.0, true), (p.Streak, Math.Round(p.Points, 6), p.StreakInWeeks)); Assert.Equal(7, p.Stage); }
     [Fact] public void Weekly_miss_is_decided_after_sunday() { var h = H(Thrice, [0, 2]); Assert.False(P(h, 6).Wilted); Assert.True(P(h, 7).Wilted); }
     [Fact] public void Weekly_extra_times_give_no_extra_points() => Assert.Equal(7, P(H(Thrice, R(0, 6)), 6).Points, 6);
     [Fact] public void Weekly_first_partial_week_is_not_punished() => Assert.False(P(H(Thrice, [], null, Mon.AddDays(3)), 7).Wilted);

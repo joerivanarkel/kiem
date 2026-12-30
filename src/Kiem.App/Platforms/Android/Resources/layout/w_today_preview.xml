@@ -4,8 +4,17 @@
     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/w_today" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/k_ink" android:maxLines="1"/>
     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="14sp" android:textColor="@color/k_mute"/>
   </LinearLayout>
+  <FrameLayout android:layout_width="match_parent" android:layout_height="124dp">
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/w_scene" android:importantForAccessibility="no"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="12dp" android:layout_gravity="bottom" android:background="#3d2519"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:gravity="bottom" android:baselineAligned="false" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingBottom="8dp">
+      <ImageView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxHeight="104dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/plant_fern_14" android:importantForAccessibility="no"/>
+      <ImageView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxHeight="104dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/plant_tulip_19" android:importantForAccessibility="no"/>
+      <ImageView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxHeight="104dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/plant_star_14" android:importantForAccessibility="no"/>
+    </LinearLayout>
+  </FrameLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp" android:background="?android:attr/selectableItemBackground">
-  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_fern_4" android:importantForAccessibility="no"/>
+  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_fern_14" android:importantForAccessibility="no"/>
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_water" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/k_ink" android:maxLines="1" android:ellipsize="end"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_glasses" android:textSize="13sp" android:textColor="@color/k_mute" android:maxLines="1" android:ellipsize="end"/>
@@ -16,7 +25,7 @@
   </FrameLayout>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp" android:background="?android:attr/selectableItemBackground">
-  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_tulip_4" android:importantForAccessibility="no"/>
+  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_tulip_19" android:importantForAccessibility="no"/>
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_read" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/k_ink" android:maxLines="1" android:ellipsize="end"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_streak" android:textSize="13sp" android:textColor="@color/k_mute" android:maxLines="1" android:ellipsize="end"/>
@@ -27,7 +36,7 @@
   </FrameLayout>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp" android:background="?android:attr/selectableItemBackground">
-  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_sunflower_3" android:importantForAccessibility="no"/>
+  <ImageView android:layout_width="36dp" android:layout_height="44dp" android:scaleType="fitCenter" android:src="@drawable/plant_star_14" android:importantForAccessibility="no"/>
   <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_stretch" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/k_ink" android:maxLines="1" android:ellipsize="end"/>
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/x_start" android:textSize="13sp" android:textColor="@color/k_mute" android:maxLines="1" android:ellipsize="end"/>

@@ -7,7 +7,7 @@
 <div class="scroll stack wide">
     <div class="line">
         <div class="grow"><h1>@_h.Habit.Name</h1><small>@Texts.Plan(_plan)@(_h.Reminders.Count == 0 || Device.IsBrowser ? "" : ", " + string.Join(", ", _h.Reminders.Select(r => r.Time.ToString("HH:mm", Texts.Culture))))</small><small>@Texts.Stage(_p)</small></div>
-        <img class="portrait" src="@Pic(Plants.Image(_h, Today))" alt="" />
+        <figure class="portrait"><img src="@Pic(Plants.Image(_h, Today))" alt="" /><figcaption>@Texts.PlantName(_h, Today)</figcaption></figure>
     </div>
     <div class="numbers">
         <div><b>@_p.Streak</b><small>@Texts.StreakUnit(_p)</small></div>

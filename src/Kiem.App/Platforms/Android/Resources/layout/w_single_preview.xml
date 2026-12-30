@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp" android:background="@drawable/w_bg" android:clipToOutline="true">
-  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/plant_fern_4" android:importantForAccessibility="no"/>
+  <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:src="@drawable/plant_fern_14" android:importantForAccessibility="no"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/x_water" android:textSize="15sp" android:textStyle="bold" android:textColor="@color/k_ink" android:maxLines="1" android:ellipsize="end"/>
   <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/x_glasses" android:textSize="13sp" android:textColor="@color/k_mute" android:maxLines="1" android:ellipsize="end"/>
 </LinearLayout>

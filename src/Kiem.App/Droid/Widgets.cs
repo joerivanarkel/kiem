@@ -5,6 +5,7 @@ using Android.OS;
 using Android.Views;
 using Android.Widget;
 using Kiem.Core;
+using SizeF = Android.Util.SizeF;
 
 namespace Kiem.App.Droid;
 
@@ -35,7 +36,7 @@ public static class Widgets
         if (AppWidgetManager.GetInstance(C) is not { } m) return;
         int[] Ids<T>() => m.GetAppWidgetIds(new ComponentName(C, Java.Lang.Class.FromType(typeof(T)))) ?? [];
         var shown = habits.FindAll(h => Growth.IsShownOn(h, today));
-        if (Ids<TodayWidget>() is { Length: > 0 } a) m.UpdateAppWidget(a, Today(shown, today));
+        if (Ids<TodayWidget>() is { Length: > 0 } a) m.UpdateAppWidget(a, TodayInSizes(shown, habits, today));
         if (Ids<GridWidget>() is { Length: > 0 } b) m.UpdateAppWidget(b, Grid(shown, today));
         foreach (var id in Ids<SingleWidget>()) m.UpdateAppWidget(id, Single(id, habits, today));
     }
@@ -59,6 +60,25 @@ public static class Widgets
         v.SetTextViewText(Resource.Id.w_empty, Texts.NothingToday);
         v.SetViewVisibility(Resource.Id.w_empty, shown.Count == 0 ? ViewStates.Visible : ViewStates.Gone);
         v.SetOnClickPendingIntent(Resource.Id.w_empty, OpenApp);
+    }
+
+    /// <summary>Android picks the largest one that fits, so the garden appears once the widget is tall enough for it.</summary>
+    static RemoteViews TodayInSizes(List<HabitData> shown, List<HabitData> habits, DateOnly today)
+    {
+        var tall = Today(shown, today);
+        tall.SetViewVisibility(Resource.Id.w_garden, ViewStates.Visible);
+        tall.SetOnClickPendingIntent(Resource.Id.w_garden, OpenApp);
+        tall.RemoveAllViews(Resource.Id.w_bed);
+        var garden = habits.Where(h => !h.Habit.Archived).Take(12).ToList();
+        foreach (var h in garden)
+        {
+            var plant = New(Resource.Layout.w_plant);
+            plant.SetImageViewResource(Resource.Id.b_plant, Garden.Drawable(Plants.Image(h, today)));
+            // A widget can't scroll sideways, and with more plants than this the names no longer fit.
+            plant.SetTextViewText(Resource.Id.b_name, garden.Count > 6 ? "" : Texts.PlantName(h, today));
+            tall.AddView(Resource.Id.w_bed, plant);
+        }
+        return new(new Dictionary<SizeF, RemoteViews> { [new(180, 110)] = Today(shown, today), [new(180, 240)] = tall });
     }
 
     static RemoteViews Today(List<HabitData> shown, DateOnly today)
@@ -106,7 +126,7 @@ public static class Widgets
         var chosen = long.TryParse(Garden.Store.Setting(SettingKey(widget)), out var id) ? id : 0;
         if (habits.Find(h => h.Habit.Id == chosen && !h.Habit.Archived) is not { } h)
         {
-            v.SetImageViewResource(Resource.Id.s_plant, Garden.Drawable("plant_fern_0"));
+            v.SetImageViewResource(Resource.Id.s_plant, Garden.Drawable(Plants.Image(Plants.All[0], 0)));
             v.SetTextViewText(Resource.Id.s_name, Texts.ChooseHabit);
             v.SetTextViewText(Resource.Id.s_sub, "");
             var setup = new Intent(C, typeof(WidgetSetupActivity)).SetData(Android.Net.Uri.Parse($"kiem://widget/{widget}")).PutExtra(AppWidgetManager.ExtraAppwidgetId, widget).AddFlags(ActivityFlags.NewTask);

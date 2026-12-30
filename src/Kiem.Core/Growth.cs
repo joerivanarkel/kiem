@@ -10,8 +10,10 @@ public sealed record Progress(double Points, bool Wilted, int Streak, int Longes
 public static class Growth
 {
     internal const double Epsilon = 1e-6;
-    /// <summary>Points at which seed, sprout, young, bud and bloom begin.</summary>
-    public static readonly int[] Stages = [0, 1, 7, 21, 45];
+    /// <summary>Points at which each stage begins: a seed, sprouts from 1, a young plant from 7, buds from 21, bloom from 45, a tree from 90 and a grand old one at 180.</summary>
+    public static readonly int[] Stages = [0, 1, 2, 3, 5, 7, 10, 14, 17, 21, 28, 36, 45, 55, 66, 78, 90, 115, 145, 180];
+    /// <summary>The stages at which a plant blooms and becomes a tree.</summary>
+    public const int Bloom = 12, Tree = 16;
 
     public static int StageOf(double points) => Array.FindLastIndex(Stages, s => points + Epsilon >= s);
 

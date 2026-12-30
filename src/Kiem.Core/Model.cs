@@ -6,11 +6,15 @@ public enum DayState { None, Done, Partial, Skipped, Missed }
 
 public static class Plants
 {
-    public static readonly string[] All = ["fern", "lavender", "tulip", "sunflower", "poppy"];
+    public static readonly string[] All = ["fern", "lavender", "tulip", "sunflower", "poppy", "daisy", "star", "lollipop", "pinwheel", "cloud", "lantern", "cactus", "mushroom", "flytrap", "strawberry"];
+
+    /// <summary>What a new seed will turn out to be: a surprise, and a kind that isn't in the garden yet as long as there is one.</summary>
+    public static string Seed(IEnumerable<string> garden) { string[] fresh = [.. All.Except(garden)]; return Random.Shared.GetItems(fresh.Length > 0 ? fresh : All, 1)[0]; }
 
     /// <summary>The name of the drawing that shows how a habit is doing.</summary>
     public static string Image(HabitData h, DateOnly today) { var p = Growth.Calculate(h, today); return Image(h.Habit.Plant, p.Stage, p.Wilted); }
-    public static string Image(string plant, int stage, bool wilted = false) => $"plant_{plant}_{stage}{(wilted && stage > 0 ? "_wilted" : "")}";
+    /// <summary>All seeds look alike, so nobody knows yet what it will be.</summary>
+    public static string Image(string plant, int stage, bool wilted = false) => $"plant_{(stage == 0 ? "seed" : plant)}_{stage}{(wilted && stage > 0 ? "_wilted" : "")}";
 }
 
 public sealed record Habit
