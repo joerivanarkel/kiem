@@ -14,7 +14,8 @@
     @if (_archived.Count > 0) { <h3>@Texts.Archived</h3> }
     @foreach (var h in _archived)
     {
-        <div class="line" @key="h.Id"><span class="grow">@h.Name</span><Chip OnClick="() => Change(s => s.Archive(h.Id, false))">@Texts.Restore</Chip></div>
+        @* Its own key: with the one from the list above, Blazor reuses the row on restoring and loses its class. *@
+        <div class="line" @key="(h.Id, true)"><span class="grow">@h.Name</span><Chip OnClick="() => Change(s => s.Archive(h.Id, false))">@Texts.Restore</Chip></div>
     }
 </div>
 

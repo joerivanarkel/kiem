@@ -29,11 +29,13 @@ const url = `http://localhost:${server.address().port}${base}`;
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
 let failed = 0;
 
-async function test(name, options, run) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', acceptDownloads: true, serviceWorkers: 'block', ...options });
+/** Pass "at" in the options to start at that moment, in Dutch time. */
+async function test(name, { at, ...options }, run) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', timezoneId: 'Europe/Amsterdam', acceptDownloads: true, serviceWorkers: 'block', ...options });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   const errors = [];
+  if (at) await page.clock.setFixedTime(new Date(`${at}+01:00`));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(e.message));
   const ui = {
@@ -47,6 +49,14 @@ async function test(name, options, run) {
     garden: async () => {
       const s = await page.locator('.scene').evaluate(e => ({ ratio: e.clientWidth / e.clientHeight, full: e.clientWidth === e.parentElement.clientWidth, size: getComputedStyle(e).backgroundSize }));
       assert.ok(s.full && s.size === 'cover' && Math.abs(s.ratio - 360 / 170) < .03, `garden picture: ${JSON.stringify(s)}`);
+    },
+    /** Moves the clock and shows the page again, like picking up the phone later. */
+    later: async at => { await page.clock.setFixedTime(new Date(`${at}+01:00`)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); },
+    /** Drawings in the garden, such as "fern_1_wilted". */
+    drawn: async (...names) => {
+      const now = () => page.locator('.bed img').evaluateAll(all => all.map(i => i.src.match(/plant_(.+)\.svg/)[1]).join());
+      for (const until = Date.now() + 10000; await now() !== names.join() && Date.now() < until;) await page.waitForTimeout(50);
+      assert.equal(await now(), names.join());
     },
     plant: async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); await ui.press('Plant this habit'); await page.locator('.habit', { hasText: n }).waitFor(); },
   };
@@ -140,6 +150,106 @@ const tests = [
     await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; if (r.active.state !== 'activated') await new Promise(done => r.active.addEventListener('statechange', done)); });
     await context.setOffline(true);
     await page.goto(url + 'habit/1'); await page.locator('.calendar').waitFor(); await ui.press('Back'); await page.locator('.check').click(); await ui.sees('All done');
+  }],
+
+  // Wednesday 30 December 2026 and the days after it.
+  ['a miss wilts the plant and one check-off revives it', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    await ui.plant('Read'); await ui.drawn('fern_0');
+    await page.locator('.check').click(); await ui.drawn('fern_1'); await ui.sees('1 day streak');
+    await ui.later('2026-12-31T12:00'); await ui.sees('1 to go'); await ui.drawn('fern_1');
+    await page.locator('.check').click(); await ui.sees('2 day streak');
+    await ui.later('2027-01-02T12:00'); await ui.sees('Needs you today'); await ui.drawn('fern_1_wilted');
+    await page.locator('.check').click(); await ui.sees('1 day streak'); await ui.drawn('fern_1');
+    await page.locator('.open').click(); assert.deepEqual(await page.locator('.numbers b').allInnerTexts(), ['1', '2', '3']);
+  }],
+  ['a day lasts until 03:00', { at: '2026-12-30T23:00' }, async ui => {
+    const { page } = ui;
+    await ui.plant('Read'); await page.locator('.check').click(); await ui.sees('All done');
+    await page.reload(); // so the page has to read the date again
+    await ui.later('2026-12-31T02:59'); await ui.sees('Wednesday 30 December'); await ui.sees('All done');
+    await ui.later('2026-12-31T03:00'); await ui.sees('Thursday 31 December'); await ui.sees('1 to go'); await ui.sees('1 day streak');
+  }],
+  ['a skipped day keeps the streak', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    await ui.plant('Read'); await page.locator('.check').click(); await ui.sees('All done');
+    await ui.later('2026-12-31T12:00'); await ui.sees('1 to go');
+    await page.locator('.open').click(); await ui.press('Skip today'); await page.locator('.day.today.skipped').waitFor();
+    await ui.press('Back'); await ui.sees('Skipped today'); await ui.sees('All done');
+    await ui.later('2027-01-01T12:00'); await ui.sees('1 day streak'); await ui.drawn('fern_1');
+  }],
+  ['schedules decide what is asked today', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    const fill = async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); };
+    await fill('Sport'); await ui.press('Weekdays');
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Friday', 'Saturday', 'Sunday']) await ui.press(day);
+    await ui.press('Plant this habit'); await ui.sees('Nothing planned today');
+    await fill('Run'); await ui.press('Per week'); await ui.press('Times a week: Less'); await ui.press('Plant this habit');
+    await ui.sees('0 of 2 this week'); assert.equal(await page.locator('.habit').count(), 1);
+    await page.locator('.check').click(); await ui.sees('1 of 2 this week');
+    await ui.later('2026-12-31T12:00'); await page.locator('.habit', { hasText: 'Sport' }).waitFor(); await ui.sees('2 to go');
+  }],
+  ['correcting earlier days changes everything', { at: '2026-12-27T12:00' }, async ui => {
+    const { page } = ui;
+    const numbers = async (...n) => { await page.locator('.numbers', { hasText: new RegExp(`^${n[0]}\\D+${n[1]}\\D+${n[2]}\\D+$`) }).waitFor(); };
+    const correct = async (day, what) => { await page.locator('.day').nth(day - 1).click(); await page.getByRole('dialog').getByRole('button', { name: what, exact: true }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' }); };
+    await ui.plant('Read'); await ui.later('2026-12-30T12:00'); await ui.sees('Wednesday 30 December');
+    await page.locator('.check').click(); await ui.sees('1 day streak'); await page.locator('.open').click();
+    await numbers(1, 1, 1); assert.equal(await page.locator('.day.missed').count(), 3);
+    await correct(29, 'Done'); await numbers(2, 2, 2);
+    await correct(28, 'Done'); await numbers(3, 3, 3);
+    await correct(29, 'Skipped'); await numbers(2, 2, 2);
+    await correct(29, 'Not done'); await numbers(1, 1, 2); assert.equal(await page.locator('.day.missed').count(), 2);
+    assert.ok(await page.locator('.day').nth(30).isDisabled(), 'tomorrow cannot be filled in');
+    await page.reload(); await numbers(1, 1, 2);
+  }],
+  ['counting, and a goal that changes', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    await page.locator('.add').click(); await page.getByRole('textbox', { name: 'Name' }).fill('Water'); await ui.press('Count');
+    for (let i = 0; i < 6; i++) await ui.press('Goal per day: Less');
+    await page.getByRole('textbox', { name: 'Unit' }).fill('glasses'); await ui.press('Plant this habit');
+    await ui.sees('0 of 2 glasses'); await page.locator('.check').click(); await ui.sees('1 of 2 glasses'); await ui.sees('1 to go');
+    await page.locator('.check').click(); await ui.sees('2 of 2 glasses'); await ui.sees('All done');
+    await page.locator('.open').click(); await page.locator('.day.today').click(); await ui.press('Change amount');
+    await page.getByRole('spinbutton').fill('1'); await page.keyboard.press('Enter'); await page.locator('.day.today.partial').waitFor();
+    await page.waitForTimeout(300); assert.ok(await page.getByRole('dialog').isHidden(), 'Enter saves without opening the next question');
+    await ui.press('Edit'); await page.getByRole('textbox', { name: 'Name' }).fill('Tea'); await ui.press('Goal per day: Less'); await ui.press('Save');
+    await page.locator('.day.today.done').waitFor(); await page.reload();
+    await page.getByRole('heading', { name: 'Tea' }).waitFor(); await ui.press('Back'); await ui.sees('1 of 1 glasses');
+  }],
+  ['a habit needs a name and a day', {}, async ui => {
+    const { page } = ui;
+    await ui.press('Plant your first habit'); await ui.press('Plant this habit'); await ui.sees('Give the habit a name.'); await ui.press('OK');
+    await page.getByRole('textbox', { name: 'Name' }).fill('Read'); await ui.press('Weekdays');
+    for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) await ui.press(day);
+    await ui.press('Plant this habit'); await ui.sees('Choose at least one weekday.'); await ui.press('OK');
+    assert.equal(await page.evaluate(() => localStorage.getItem('kiem:garden')), null);
+  }],
+  ['the archive keeps the history', {}, async ui => {
+    const { page } = ui;
+    await ui.plant('Read'); await page.locator('.check').click(); await ui.sees('All done');
+    await page.locator('.open').click(); await ui.press('Edit'); await ui.press('Archive'); await ui.sees('Your garden is still empty');
+    await ui.press('Settings'); await ui.press('Order and archive', false); await ui.press('Restore'); await page.locator('.manage', { hasText: 'Read' }).waitFor();
+    await ui.press('Back'); await ui.press('Today'); await ui.sees('1 day streak');
+  }],
+  ['statistics over different periods', { at: '2026-12-30T12:00' }, async ui => {
+    const { page } = ui;
+    await ui.press('Statistics'); await ui.sees('Numbers appear once'); await ui.press('Today');
+    await ui.plant('Read'); await page.locator('.check').click(); await ui.sees('All done');
+    await ui.later('2027-01-08T12:00'); await ui.sees('Needs you today'); await page.locator('.check').click(); await ui.sees('1 day streak');
+    await ui.press('Statistics'); // done on 2 of 10 days, and on 1 of the last 7
+    await page.locator('.huge', { hasText: /^20%$/ }).waitFor();
+    await ui.press('7 days'); await page.locator('.huge', { hasText: /^14%$/ }).waitFor(); await ui.sees('the period before');
+    await ui.press('All'); await page.locator('.huge', { hasText: /^20%$/ }).waitFor();
+    await page.locator('.rate').click(); await page.locator('.calendar').waitFor();
+  }],
+  ['full storage is told and loses nothing', {}, async ui => {
+    const { page } = ui;
+    await ui.plant('Read');
+    await page.evaluate(() => { let filler = ''; for (let n = 2 ** 23; n >= 1; n = Math.floor(n / 2)) try { localStorage.setItem('filler', filler + 'x'.repeat(n)); filler += 'x'.repeat(n); } catch { /* does not fit */ } });
+    await page.locator('.check').click(); await ui.sees('could not be saved'); await ui.press('OK'); await ui.sees('1 to go');
+    assert.ok(ui.errors.length > 0); ui.errors.length = 0; // this one is meant to be logged
+    await page.evaluate(() => localStorage.removeItem('filler')); await page.reload(); await page.locator('.check').click(); await ui.sees('All done');
   }],
 ];
 // A few at a time: each has its own browser profile.
