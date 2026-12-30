@@ -26,17 +26,23 @@ public class RulesTests
     public void Long_ones_grow_into_trees(int days, int stage, int? next) { var p = P(H(Daily, R(0, days - 1)), days - 1); Assert.Equal((stage, next), (p.Stage, p.PointsToNextStage)); }
     [Fact] public void Twenty_stages_that_only_go_up() { Assert.Equal(20, Growth.Stages.Length); Assert.Equal(Growth.Stages.Distinct().Order(), Growth.Stages); Assert.Equal((45, 90), (Growth.Stages[Growth.Bloom], Growth.Stages[Growth.Tree])); }
     [Fact] public void All_seeds_look_alike() { Assert.Single(Plants.All.Select(p => Plants.Image(p, 0)).Distinct()); Assert.Equal(Plants.All.Length, Plants.All.Select(p => Plants.Image(p, 1)).Distinct().Count()); }
-    [Fact] public void Every_plant_has_its_own_label_and_a_seed_keeps_its_secret()
+    static string[] Plant(int n, params Habit[] first)
     {
-        Assert.Equal(Plants.All.Length, Plants.All.Select(Texts.PlantName).Distinct().Count());
-        Assert.NotEqual(Texts.PlantName("fern"), Texts.PlantName(H(Daily, []), Mon)); Assert.Equal(Texts.PlantName("fern"), Texts.PlantName(H(Daily, [0]), Mon));
+        List<Habit> all = [.. first];
+        for (var i = 0; i < n; i++) all.Add(new() { Plant = Plants.Seed(all) });
+        return [.. all.Skip(first.Length).Select(h => h.Plant)];
     }
-    [Fact] public void A_seed_is_a_kind_the_garden_lacks_while_there_is_one()
+    [Fact] public void No_plant_comes_twice_while_another_is_missing()
     {
-        for (var i = 0; i < 50; i++) Assert.Equal("cactus", Plants.Seed(Plants.All.Where(p => p != "cactus")));
-        Assert.Contains(Plants.Seed(Plants.All), Plants.All);
-        Assert.True(Enumerable.Range(0, 200).Select(_ => Plants.Seed([])).Distinct().Count() > 5);
+        for (var i = 0; i < 50; i++)
+        {
+            var kinds = Plant(Plants.All.Length * 2);
+            Assert.Equal(Plants.All.Order(), kinds.Take(Plants.All.Length).Order());
+            Assert.Equal(Plants.All.Order(), kinds.Skip(Plants.All.Length).Order());
+        }
+        Assert.True(Enumerable.Range(0, 200).Select(_ => Plant(1)[0]).Distinct().Count() > 5); // and still a surprise
     }
+    [Fact] public void A_double_is_rather_of_an_archived_plant() => Assert.Equal(["cactus"], Plant(1, [.. Plants.All.Select(p => new Habit { Plant = p, Archived = p == "cactus" })]));
     [Fact] public void One_check_off_revives() { var p = P(H(Daily, [.. R(0, 7), 9]), 9); Assert.Equal((1, false), (p.Streak, p.Wilted)); }
     [Fact] public void Separate_misses_do_not_drop_a_stage() => Assert.Equal(8, P(H(Daily, [.. R(0, 6), 8]), 10).Points);
     [Fact] public void Skip_is_neutral() { var p = P(H(Daily, [0, 1, 3], [2]), 3); Assert.Equal((3, 3.0, false), (p.Streak, p.Points, p.Wilted)); }

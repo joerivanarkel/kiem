@@ -76,7 +76,7 @@
         var all = Garden.Store.All();
         var old = all.Find(h => h.Habit.Id == Id);
         if (_gone = Id is not null && old is null) return;
-        _habit = old?.Habit ?? new Habit { Plant = Plants.Seed(all.Select(h => h.Habit.Plant)) };
+        _habit = old?.Habit ?? new Habit();
         _plan = old?.ScheduleOn(Garden.Today) ?? new Schedule();
         _goal = Math.Max(_habit.Kind == HabitKind.Count ? _plan.Goal : 8, 1);
         _times.AddRange(old?.Reminders.Select(r => new Clock { At = r.Time }) ?? []);
@@ -95,7 +95,7 @@
         var plan = _plan with { Goal = counts ? _goal : 1 };
         List<TimeOnly> times = [.. _times.Select(t => t.At)];
         var today = Garden.Today;
-        if (!await Change(s => s.Save(habit, plan, times, today))) { _saving = false; return; }
+        if (!await Change(s => s.Save(Id is null ? habit with { Plant = Plants.Seed(s.All().Select(h => h.Habit)) } : habit, plan, times, today))) { _saving = false; return; }
         if (times.Count > 0 && !Device.IsBrowser && !Device.NotificationsOn) await Device.AskNotifications();
         await Back(Id is null ? "" : $"habit/{Id}");
     }

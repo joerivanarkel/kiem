@@ -75,7 +75,7 @@ public static class Widgets
             var plant = New(Resource.Layout.w_plant);
             plant.SetImageViewResource(Resource.Id.b_plant, Garden.Drawable(Plants.Image(h, today)));
             // A widget can't scroll sideways, and with more plants than this the names no longer fit.
-            plant.SetTextViewText(Resource.Id.b_name, garden.Count > 6 ? "" : Texts.PlantName(h, today));
+            plant.SetTextViewText(Resource.Id.b_name, garden.Count > 6 ? "" : h.Habit.Name);
             tall.AddView(Resource.Id.w_bed, plant);
         }
         return new(new Dictionary<SizeF, RemoteViews> { [new(180, 110)] = Today(shown, today), [new(180, 240)] = tall });

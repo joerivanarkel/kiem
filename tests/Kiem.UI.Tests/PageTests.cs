@@ -10,9 +10,9 @@ public sealed class TodayTests : UiTest
     [Fact] public void Checking_grows_the_plant_and_undo_shrinks_it()
     {
         var id = Garden.Add("Read"); var ui = Open("");
-        ui.Shows("1 to go"); ui.Shows("Mystery seed"); Assert.Contains("plant_seed_0", ui.Find(".bed img").GetAttribute("src"));
+        ui.Shows("1 to go"); Assert.Equal("Read", ui.Find(".bed figcaption").TextContent); Assert.Contains("plant_seed_0", ui.Find(".bed img").GetAttribute("src"));
         ui.Tap(".check");
-        ui.Shows("All done"); ui.Shows("1 day streak"); ui.Hides("Mystery seed"); ui.Shows("Fern"); Assert.Contains("plant_fern_1", ui.Find(".bed img").GetAttribute("src")); Assert.True(Store.Get(id)!.IsDone(Today));
+        ui.Shows("All done"); ui.Shows("1 day streak"); Assert.Contains("plant_fern_1", ui.Find(".bed img").GetAttribute("src")); Assert.True(Store.Get(id)!.IsDone(Today));
         ui.Tap(".check");
         ui.Shows("1 to go"); Assert.False(Store.Get(id)!.IsDone(Today));
     }

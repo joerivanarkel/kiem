@@ -8,8 +8,16 @@ public static class Plants
 {
     public static readonly string[] All = ["fern", "lavender", "tulip", "sunflower", "poppy", "daisy", "star", "lollipop", "pinwheel", "cloud", "lantern", "cactus", "mushroom", "flytrap", "strawberry"];
 
-    /// <summary>What a new seed will turn out to be: a surprise, and a kind that isn't in the garden yet as long as there is one.</summary>
-    public static string Seed(IEnumerable<string> garden) { string[] fresh = [.. All.Except(garden)]; return Random.Shared.GetItems(fresh.Length > 0 ? fresh : All, 1)[0]; }
+    /// <summary>
+    /// What a new seed will turn out to be: a surprise, but never a kind that is already there while another isn't.
+    /// With more habits than kinds it is one of the rarest, and rather a double of an archived plant than of one in the garden.
+    /// </summary>
+    public static string Seed(IEnumerable<Habit> habits)
+    {
+        var all = habits.ToLookup(h => h.Plant);
+        var rarest = All.GroupBy(p => (all[p].Count(h => !h.Archived), all[p].Count())).MinBy(g => g.Key)!;
+        return Random.Shared.GetItems(rarest.ToArray(), 1)[0];
+    }
 
     /// <summary>The name of the drawing that shows how a habit is doing.</summary>
     public static string Image(HabitData h, DateOnly today) { var p = Growth.Calculate(h, today); return Image(h.Habit.Plant, p.Stage, p.Wilted); }

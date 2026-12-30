@@ -7,7 +7,7 @@
     {
         var n = i;
         var h = _active[i].Habit;
-        <div class="line manage" @key="h.Id"><img src="@Pic(Plants.Image(_active[i], Today))" alt="" /><div class="grow"><b>@h.Name</b><small>@Texts.PlantName(_active[i], Today)</small></div>
+        <div class="line manage" @key="h.Id"><img src="@Pic(Plants.Image(_active[i], Today))" alt="" /><b class="grow">@h.Name</b>
             <button type="button" class="chip" aria-label="@($"{h.Name}: ↑")" disabled="@(n == 0)" @onclick="() => Move(n, -1)">↑</button>
             <button type="button" class="chip" aria-label="@($"{h.Name}: ↓")" disabled="@(n == _active.Count - 1)" @onclick="() => Move(n, 1)">↓</button></div>
     }

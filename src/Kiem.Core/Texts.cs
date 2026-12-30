@@ -88,27 +88,6 @@ public static class Texts
     public static string EditHabit => P("Edit habit", "Gewoonte wijzigen");
     public static string Name => P("Name", "Naam");
     public static string NameHint => P("For example: Read", "Bijvoorbeeld: Lezen");
-    /// <summary>The name on a plant's label. A seed keeps its secret.</summary>
-    public static string PlantName(HabitData h, DateOnly today) => Growth.Calculate(h, today).Stage == 0 ? P("Mystery seed", "Geheim zaadje") : PlantName(h.Habit.Plant);
-    public static string PlantName(string plant) => plant switch
-    {
-        "fern" => P("Fern", "Varen"),
-        "lavender" => P("Lavender", "Lavendel"),
-        "tulip" => P("Tulip", "Tulp"),
-        "sunflower" => P("Sunflower", "Zonnebloem"),
-        "poppy" => P("Poppy", "Klaproos"),
-        "daisy" => P("Daisy", "Madeliefje"),
-        "star" => P("Starflower", "Sterrenbloem"),
-        "lollipop" => P("Lollipop", "Lolly"),
-        "pinwheel" => P("Pinwheel", "Molentje"),
-        "cloud" => P("Cloudlet", "Wolkje"),
-        "lantern" => P("Lantern", "Lampion"),
-        "cactus" => P("Cactus", "Cactus"),
-        "mushroom" => P("Mushroom", "Paddenstoel"),
-        "flytrap" => P("Flytrap", "Vliegenvanger"),
-        "strawberry" => P("Strawberry", "Aardbei"),
-        _ => throw new ArgumentOutOfRangeException(nameof(plant), plant, "This plant has no name."),
-    };
     public static string Seed => P("A mystery seed. Nobody knows what will grow from it, not even the seed.", "Een geheimzinnig zaadje. Niemand weet wat eruit groeit, het zaadje zelf ook niet.");
     public static string Type => P("Type", "Soort");
     public static string Check => P("Done or not", "Wel of niet");

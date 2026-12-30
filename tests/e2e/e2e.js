@@ -157,7 +157,7 @@ const tests = [
     const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('kiem:garden')));
     for (const n of ['One', 'Two', 'Three']) await ui.plant(n);
     await ui.drawn('0', '0', '0');
-    const labels = () => page.locator('.bed figcaption').allInnerTexts(); assert.deepEqual(await labels(), Array(3).fill('Mystery seed'));
+    assert.deepEqual(await page.locator('.bed figcaption').allInnerTexts(), ['One', 'Two', 'Three'], 'plants carry the name of their habit');
     const kinds = (await saved()).habits.map(h => h.habit.plant); assert.equal(new Set(kinds).size, 3, 'three different plants');
     // The first has been kept up for 100 days and the second for 200.
     await page.evaluate(() => {
@@ -167,24 +167,23 @@ const tests = [
     });
     await page.reload(); await ui.drawn('16', '19', '0'); await ui.shot('trees');
     assert.deepEqual((await saved()).habits.map(h => h.habit.plant), kinds, 'a plant stays what it is');
-    const [one, two, three] = await labels(); assert.equal(three, 'Mystery seed'); assert.ok(one !== two && ![one, two].includes('Mystery seed'), 'grown plants are labelled');
     await page.locator('.open', { hasText: 'One' }).click(); await ui.sees('15 growth points to the next stage'); await ui.press('Back');
-    await page.locator('.open', { hasText: 'Two' }).click(); await ui.sees('A grand old tree'); assert.equal(await page.locator('.portrait figcaption').innerText(), two); await ui.shot('tree');
+    await page.locator('.open', { hasText: 'Two' }).click(); await ui.sees('A grand old tree'); await ui.shot('tree');
   }],
   ['every kind of plant, side by side', { at: '2026-12-30T12:00' }, async ui => {
     const { page } = ui;
     const kinds = ['fern', 'lavender', 'tulip', 'sunflower', 'poppy', 'daisy', 'star', 'lollipop', 'pinwheel', 'cloud', 'lantern', 'cactus', 'mushroom', 'flytrap', 'strawberry'];
-    const show = async (some, name, language = 'en') => {
-      await page.evaluate(([some, language]) => localStorage.setItem('kiem:garden', JSON.stringify({ lastId: some.length, snoozes: [], settings: { language }, habits: some.map((plant, i) => ({
+    const show = async (some, name) => {
+      await page.evaluate(some => localStorage.setItem('kiem:garden', JSON.stringify({ lastId: some.length, snoozes: [], settings: {}, habits: some.map((plant, i) => ({
         habit: { id: i + 1, name: plant, plant, kind: 'Check', unit: '', order: i, archived: false, created: '2026-01-01' }, schedules: [{ habitId: i + 1, validFrom: '2026-01-01', kind: 'Daily', days: 127, timesPerWeek: 3, goal: 1 }], reminders: [],
-        entries: Array.from({ length: 50 + i % 3 * 65 }, (_, d) => ({ habitId: i + 1, day: new Date(Date.UTC(2026, 11, 30 - d)).toISOString().slice(0, 10), amount: 1, skipped: false })) })) })), [some, language]);
+        entries: Array.from({ length: 50 + i % 3 * 65 }, (_, d) => ({ habitId: i + 1, day: new Date(Date.UTC(2026, 11, 30 - d)).toISOString().slice(0, 10), amount: 1, skipped: false })) })) })), some);
       await page.reload(); await page.locator('.bed img').nth(some.length - 1).waitFor(); await page.waitForLoadState('networkidle');
       assert.ok(await page.locator('.bed img').evaluateAll(all => all.every(i => i.complete && i.naturalWidth > 0)), 'every drawing loads');
-      assert.equal(new Set(await page.locator('.bed figcaption').allInnerTexts()).size, some.length, 'every plant has its own label');
+      assert.deepEqual(await page.locator('.bed figcaption').allInnerTexts(), some, 'every plant is labelled');
       assert.deepEqual(await page.locator('.bed figcaption').evaluateAll(all => all.filter(l => l.scrollWidth > l.clientWidth).map(l => l.textContent)), [], 'labels are readable');
       await page.locator('.bed img').last().scrollIntoViewIfNeeded(); await ui.fits(); await ui.garden(); await ui.shot(name);
     };
-    await show(kinds.slice(5, 9), 'garden-four'); await show(kinds, 'garden-full'); await show(kinds, 'garden-dutch', 'nl');
+    await show(kinds.slice(5, 9), 'garden-four'); await show(kinds, 'garden-full');
   }],
   // Wednesday 30 December 2026 and the days after it.
   ['a miss wilts the plant and one check-off revives it', { at: '2026-12-30T12:00' }, async ui => {
