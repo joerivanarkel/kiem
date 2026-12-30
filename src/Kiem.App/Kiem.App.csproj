@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Kiem.App</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ApplicationTitle>Kiem</ApplicationTitle>
+    <ApplicationId>app.kiem</ApplicationId>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>35.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <MauiIcon Include="Resources/AppIcon/appicon.svg" ForegroundFile="Resources/AppIcon/appiconfg.svg" ForegroundScale="1" Color="#17402b" />
+    <MauiSplashScreen Include="Resources/Splash/splash.svg" Color="#17402b" BaseSize="160,160" />
+    <MauiImage Include="Resources/Images/*.svg" />
+    <MauiFont Include="Resources/Fonts/*.ttf" />
+    <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.20" />
+    <ProjectReference Include="../Kiem.Core/Kiem.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="k_bg">#0f1f18</color><color name="k_ink">#e9f3e2</color><color name="k_mute">#a3b8a9</color><color name="k_soft">#1c3529</color><color name="k_green">#9bd86a</color><color name="k_on_green">#10261a</color><color name="k_done">#b5d672</color><color name="k_on_done">#17301f</color>
+</resources>
