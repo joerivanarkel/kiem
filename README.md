@@ -4,6 +4,8 @@ A habit tracker where every habit is a plant, as an **Android app** and a **webs
 
 **Website:** https://joerivanarkel.github.io/kiem/ · **Android:** [latest APK](https://github.com/joerivanarkel/kiem/releases/latest) (Android 15 or newer)
 
+See [all plants that can grow](docs/plants.md) (spoilers).
+
 ## Layout
 
 | Folder | What it holds |
@@ -17,6 +19,7 @@ A habit tracker where every habit is a plant, as an **Android app** and a **webs
 | `tests/Kiem.Core.Tests` | Tests for the rules and both storages |
 | `tests/Kiem.UI.Tests` | Tests for every screen, in memory |
 | `tests/e2e` | Playwright: a real browser using the published website, also days later, offline and with full storage |
+| `docs` | [All plants](docs/plants.md) and their stages |
 | `tools/art.mjs` | Draws all plants. Run `node tools/art.mjs` after a change |
 
 ## Rules
