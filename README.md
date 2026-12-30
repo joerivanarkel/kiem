@@ -16,7 +16,7 @@ A habit tracker where every habit is a plant, as an **Android app** and a **webs
 | `src/Kiem.Web` | The website: runs `Kiem.UI` in the browser, installable and usable offline |
 | `tests/Kiem.Core.Tests` | Tests for the rules and both storages |
 | `tests/Kiem.UI.Tests` | Tests for every screen, in memory |
-| `tests/e2e` | A real browser going through the published website |
+| `tests/e2e` | Playwright: a real browser using the published website, also days later, offline and with full storage |
 | `tools/art.mjs` | Draws all plants. Run `node tools/art.mjs` after a change |
 
 ## Rules

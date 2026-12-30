@@ -14,7 +14,8 @@
         }
         @if (q.Number is not null)
         {
-            <input class="field" type="number" inputmode="numeric" min="0" max="9999" aria-label="@q.Text" @bind="_number" @bind:event="oninput" @onkeydown="e => { if (e.Key == Enter) SaveNumber(); }" />
+            @* A form, so Enter saves. Closing on keydown would let the same key press click what gets the focus back. *@
+            <form @onsubmit="SaveNumber" @onsubmit:preventDefault><input class="field" type="number" inputmode="numeric" min="0" max="9999" aria-label="@q.Text" @bind="_number" @bind:event="oninput" /></form>
         }
         <div class="answers">
             @if (q.Cancel is not null) { <button type="button" class="link" @onclick="() => Dialogs.Close(null)">@q.Cancel</button> }
@@ -24,7 +25,6 @@
 </dialog>
 
 @code {
-    const string Enter = "Enter";
     ElementReference _box;
     Dialogs.Question? _shown;
     int? _number;

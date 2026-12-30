@@ -48,14 +48,17 @@
 
     async Task Import(InputFileChangeEventArgs picked)
     {
-        BackupFile file;
+        BackupFile? file = null;
         try
         {
             using var reader = new StreamReader(picked.File.OpenReadStream(50_000_000));
             file = Backup.Read(await reader.ReadToEndAsync());
         }
-        catch (Exception e) { Console.WriteLine(e.Message); await Dialogs.Tell(Texts.Import, Texts.ImportBad); return; }
-        finally { _picks++; } // a new input, so the same file can be chosen again
+        catch (Exception e) { Console.WriteLine(e.Message); }
+        // A new input, so the same file can be chosen again. Before any question, so the old one can't be used after it.
+        _picks++;
+        StateHasChanged();
+        if (file is null) { await Dialogs.Tell(Texts.Import, Texts.ImportBad); return; }
         if (await Dialogs.Ask(Texts.ImportAsk, Texts.ImportWhat(file), Texts.Replace) && await Change(s => Backup.Import(s, file))) await Dialogs.Tell(Texts.Imported);
     }
 }
