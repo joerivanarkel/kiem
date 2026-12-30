@@ -1,0 +1,50 @@
+@page "/stats"
+@inherits LivePage
+
+<div class="scroll stack wide tabbed">
+    <h1>@Texts.Statistics</h1>
+    <div class="wrap">
+        @foreach (var (days, text) in new[] { (7, Texts.Days7), (30, Texts.Days30), (365, Texts.Year), (0, Texts.All) })
+        {
+            <Chip On="_days == days" OnClick="() => { _days = days; Load(); }">@text</Chip>
+        }
+    </div>
+    @if (_percent is not { } percent) { <small>@Texts.NoStats</small> }
+    else
+    {
+        <div class="line"><b class="huge">@percent%</b><div><span>@Texts.OfPlanned</span>@if (_before is { } before) { <small>@Texts.Before(percent, before)</small> }</div></div>
+        <section>
+            <h3>@Texts.PerHabit</h3>
+            @foreach (var (h, p) in _habits)
+            {
+                <button type="button" class="rate" @onclick="@(() => Nav.NavigateTo($"habit/{h.Id}"))"><span>@h.Name</span><i><i style="width:@(p ?? 0)%"></i></i><span>@(p is null ? "–" : p + "%")</span></button>
+            }
+        </section>
+        @if (_week.Exists(d => d.Item2 is not null))
+        {
+            <section><h3>@Texts.PerWeekday</h3><Bars Items="_week" />@if (_hardest is { } day) { <small>@Texts.Hardest(day)</small> }</section>
+        }
+    }
+</div>
+
+@code {
+    int _days = 30;
+    int? _percent, _before, _hardest;
+    List<(Habit, int?)> _habits = [];
+    List<(string, int?, string)> _week = [];
+
+    protected override void Load()
+    {
+        var habits = Garden.Store.All().FindAll(h => !h.Habit.Archived);
+        var first = habits.SelectMany(h => h.Entries.Keys.Append(h.Habit.Created)).DefaultIfEmpty(Today).Min();
+        var from = _days == 0 ? first : Today.AddDays(1 - _days);
+        _percent = Statistics.Of(habits, from, Today, Today).Percent;
+        _before = _days > 0 ? Statistics.Of(habits, from.AddDays(-_days), from.AddDays(-1), Today).Percent : null;
+        _habits = [.. habits.Select(h => (h.Habit, Statistics.Of(h, from, Today, Today).Percent)).OrderByDescending(x => x.Percent ?? -1)];
+        var week = Enumerable.Range(0, 7).Select(i => (Day: i, Statistics.Of(habits, from, Today, Today, i).Percent)).ToList();
+        _week = week.ConvertAll(d => (Texts.WeekdayLetter(d.Day), d.Percent, $"{Texts.Weekday(d.Day)}: {d.Percent ?? 0}%"));
+        // Only name a hardest day when there is one, after at least two full weeks.
+        var known = week.FindAll(d => d.Percent is not null).OrderBy(d => d.Percent).ToList();
+        _hardest = known.Count > 1 && known[0].Percent < known[1].Percent && Today.DayNumber - Math.Max(first.DayNumber, from.DayNumber) >= 13 ? known[0].Day : null;
+    }
+}

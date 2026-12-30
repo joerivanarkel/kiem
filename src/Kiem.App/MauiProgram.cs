@@ -1,31 +1,39 @@
-using Kiem.App.Pages;
+using Kiem.App.Droid;
+using Kiem.UI;
+using Kiem.UI.Services;
+using Microsoft.AspNetCore.Components.WebView.Maui;
 
 namespace Kiem.App;
 
 public static class MauiProgram
 {
-    public static MauiApp CreateMauiApp() => MauiApp.CreateBuilder().UseMauiApp<App>().ConfigureFonts(f => f
-        .AddFont("Gabarito-Bold.ttf", Ui.Title).AddFont("Figtree-Regular.ttf", Ui.Body).AddFont("Figtree-SemiBold.ttf", Ui.Strong)).Build();
+    public static MauiApp CreateMauiApp()
+    {
+        var builder = MauiApp.CreateBuilder();
+        builder.UseMauiApp<App>();
+        builder.Services.AddMauiBlazorWebView();
+#if DEBUG
+        builder.Services.AddBlazorWebViewDeveloperTools();
+#endif
+        builder.Services.AddKiemUi().AddSingleton<IGarden, PhoneGarden>().AddSingleton<IDevice, Phone>();
+        return builder.Build();
+    }
 }
 
 public sealed class App : Application
 {
-    protected override Window CreateWindow(IActivationState? state) => new(new AppShell());
+    protected override Window CreateWindow(IActivationState? state) => new(new MainPage()) { Title = "Kiem" };
 }
 
-public sealed class AppShell : Shell
+/// <summary>The whole UI is the shared Blazor app from Kiem.UI, the same as the website.</summary>
+public sealed class MainPage : ContentPage
 {
-    public AppShell()
+    public MainPage()
     {
-        FlyoutBehavior = FlyoutBehavior.Disabled;
-        this.SetAppThemeColor(BackgroundColorProperty, Ui.Bg.L, Ui.Bg.D);
-        this.SetAppThemeColor(ForegroundColorProperty, Ui.Green.L, Ui.Green.D);
-        this.SetAppThemeColor(TitleColorProperty, Ui.Ink.L, Ui.Ink.D);
-        this.SetAppThemeColor(TabBarBackgroundColorProperty, Ui.Bg.L, Ui.Bg.D);
-        this.SetAppThemeColor(TabBarForegroundColorProperty, Ui.Green.L, Ui.Green.D);
-        this.SetAppThemeColor(TabBarTitleColorProperty, Ui.Green.L, Ui.Green.D);
-        this.SetAppThemeColor(TabBarUnselectedColorProperty, Ui.Mute.L, Ui.Mute.D);
-        Items.Add(new TabBar { Items = { Tab<TodayPage>(Texts.Today, "tab_today.png"), Tab<StatsPage>(Texts.Statistics, "tab_stats.png"), Tab<SettingsPage>(Texts.Settings, "tab_settings.png") } });
+        // Keeps the pages clear of the status bar, the navigation bar and the keyboard.
+        SafeAreaEdges = SafeAreaEdges.All;
+        var pages = new BlazorWebView { HostPage = "wwwroot/index.html", RootComponents = { new RootComponent { Selector = "#app", ComponentType = typeof(Routes) } } };
+        foreach (var v in new VisualElement[] { this, pages }) v.SetAppThemeColor(BackgroundColorProperty, Color.FromArgb("#fbfdf5"), Color.FromArgb("#0f1f18"));
+        Content = pages;
     }
-    static ShellContent Tab<T>(string title, string icon) where T : Page, new() => new() { Title = title, Icon = icon, ContentTemplate = new DataTemplate(() => new T()) };
 }

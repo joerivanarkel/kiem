@@ -21,7 +21,7 @@ public static class Notifier
             .SetContentTitle(h.Habit.Name)!.SetContentText(text)!.SetCategory(Notification.CategoryReminder)!.SetOnlyAlertOnce(silent)!
             .SetContentIntent(PendingIntent.GetActivity(c, 0, open, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable))!;
         // A seed is too small to show.
-        if (Growth.Calculate(h, Garden.Today).Stage > 0 && Garden.Drawable(Garden.Image(h, Garden.Today)) is > 0 and var id) b.SetLargeIcon(BitmapFactory.DecodeResource(c.Resources, id));
+        if (Growth.Calculate(h, Garden.Today).Stage > 0 && Garden.Drawable(Plants.Image(h, Garden.Today)) is > 0 and var id) b.SetLargeIcon(BitmapFactory.DecodeResource(c.Resources, id));
         return b;
     }
     static void Button(Notification.Builder b, string text, PendingIntent intent) => b.AddAction(new Notification.Action.Builder((Android.Graphics.Drawables.Icon?)null, text, intent).Build());

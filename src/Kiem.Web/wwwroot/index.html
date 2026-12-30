@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kiem</title>
+  <meta name="description" content="A habit tracker where every habit is a plant." />
+  <!-- CI rewrites this to /<repository>/ for GitHub Pages. -->
+  <base href="/" />
+  <meta name="theme-color" content="#fbfdf5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f1f18" media="(prefers-color-scheme: dark)" />
+  <link rel="preload" id="webassembly" />
+  <link rel="stylesheet" href="_content/Kiem.UI/app.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <script type="importmap"></script>
+  <style>:root { --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom); }</style>
+</head>
+<body>
+  <div id="app"><div class="start"><img src="icon.svg" alt="Kiem" /></div></div>
+  <div id="blazor-error-ui">Something went wrong. <a href="">Reload</a> / Er ging iets mis. <a href="">Herlaad</a></div>
+  <script src="_content/Kiem.UI/kiem.js"></script>
+  <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+  <script>navigator.serviceWorker?.register('service-worker.js');</script>
+</body>
+</html>

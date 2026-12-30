@@ -1,0 +1,148 @@
+// Uses the published website like a person would, in a real browser.
+// node e2e.js <published wwwroot> [folder for screenshots]
+// BROWSER_CHANNEL=msedge uses an installed browser instead of Playwright's own.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const root = path.resolve(process.argv[2] ?? '../../out/wwwroot');
+const shots = process.argv[3];
+const base = '/kiem/'; // like GitHub Pages
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+if (shots) fs.mkdirSync(shots, { recursive: true });
+
+const server = http.createServer((req, res) => {
+  const name = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let file = path.join(root, name.startsWith(base) ? name.slice(base.length) : '404');
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    if (path.extname(name)) { res.writeHead(404).end(); return; }
+    file = path.join(root, 'index.html');
+  }
+  const body = file.endsWith('index.html') ? fs.readFileSync(file, 'utf8').replace(/<base href="[^"]*" \/>/, `<base href="${base}" />`) : fs.readFileSync(file);
+  res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream' }).end(body);
+}).listen(0);
+await new Promise(r => server.once('listening', r));
+const url = `http://localhost:${server.address().port}${base}`;
+
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined });
+let failed = 0;
+
+async function test(name, options, run) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'en-GB', acceptDownloads: true, serviceWorkers: 'block', ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(e.message));
+  const ui = {
+    page, context, errors,
+    press: (text, exact = true) => page.getByRole('button', { name: text, exact }).click(),
+    sees: text => page.getByText(text).first().waitFor(),
+    shot: n => shots ? page.screenshot({ path: path.join(shots, `${n}.png`) }) : null,
+    /** Nothing may stick out sideways. */
+    fits: async () => assert.equal(await page.evaluate(() => [...document.querySelectorAll('.app, .scroll')].filter(e => e.scrollWidth > e.clientWidth + 1).length), 0, 'content is wider than the screen'),
+    plant: async n => { await page.getByRole('button', { name: /Add habit|Plant your first habit/ }).first().click(); await page.getByRole('textbox', { name: 'Name' }).fill(n); await ui.press('Plant this habit'); await page.locator('.habit', { hasText: n }).waitFor(); },
+  };
+  try {
+    await page.goto(url);
+    await page.locator('nav').waitFor({ timeout: 60000 });
+    await run(ui);
+    assert.deepEqual(errors, [], 'errors in the browser console');
+    console.log(`ok    ${name}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAIL  ${name}\n${e.stack}\nconsole: ${errors.join('\n')}`);
+    if (shots) await page.screenshot({ path: path.join(shots, `FAIL-${name.replace(/\W+/g, '-')}.png`) }).catch(() => {});
+  } finally { await context.close(); }
+}
+
+const tests = [
+  ['every screen, and data survives a reload', {}, async ui => {
+    const { page } = ui;
+    await ui.sees('Your garden is still empty'); await ui.shot('empty');
+    await ui.plant('Read');
+    await page.locator('.check').click(); await ui.sees('All done');
+    await page.locator('.add').click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Water'); await ui.press('Count'); await ui.press('Weekdays'); await ui.fits(); await ui.shot('edit');
+    await ui.press('Every day'); await ui.press('Plant this habit'); await ui.sees('0 of 8');
+    // The scene is stretched to the edges, not letterboxed
+    assert.match(await (await page.request.get(url + '_content/Kiem.UI/plants/scene_day.svg')).text(), /preserveAspectRatio="none"/);
+    await ui.fits(); await ui.shot('today');
+    await page.reload(); await ui.sees('1 day streak');
+    await page.locator('.open', { hasText: 'Water' }).click();
+    await page.locator('.day.today').click(); await ui.press('Change amount');
+    await page.getByRole('spinbutton').fill('8'); await ui.press('Save');
+    await page.locator('.day.today.done').waitFor(); await ui.fits();
+    const off = await page.locator('.day.today').evaluate(b => { const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(), o = b.getBoundingClientRect(); return Math.abs(t.x + t.width / 2 - o.x - o.width / 2); });
+    assert.ok(off < 2, 'the day number is centred');
+    await ui.shot('habit');
+    await ui.press('Back'); await ui.press('Statistics'); await ui.sees('100%'); await ui.fits(); await ui.shot('stats');
+    await ui.press('Settings'); await ui.press('Order and archive', false); await ui.press('Water: ↑'); await page.locator('.manage').first().getByText('Water').waitFor(); await ui.shot('manage');
+    await ui.press('Back'); await ui.sees('Never exported.'); await ui.fits(); await ui.shot('settings');
+    const broken = await page.evaluate(() => [...document.images].filter(i => i.complete && !i.naturalWidth).map(i => i.src));
+    assert.deepEqual(broken, []);
+    assert.ok(await page.evaluate(() => document.fonts.check('16px Figtree') && document.fonts.check('700 16px Gabarito')), 'fonts are loaded');
+  }],
+  ['back button and direct links', {}, async ui => {
+    const { page } = ui;
+    await ui.plant('Read');
+    await page.locator('.open').click(); await ui.press('Edit'); await ui.press('Delete');
+    await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await page.goBack(); await page.locator('.calendar').waitFor();
+    await page.goBack(); await page.locator('.scene').waitFor();
+    await ui.press('Statistics'); await ui.press('Settings'); await page.goBack(); await page.locator('.scene').waitFor();
+    await page.goto(url + 'habit/1'); await page.locator('.calendar').waitFor();
+    await ui.press('Back'); await page.locator('.scene').waitFor();
+    await page.locator('.open').click(); await ui.press('Edit'); await ui.press('Delete');
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click(); await ui.sees('Your garden is still empty');
+  }],
+  ['backup goes out and comes back', {}, async ui => {
+    const { page } = ui;
+    await ui.plant('Read'); await page.locator('.check').click(); await ui.sees('All done'); await ui.press('Settings');
+    const [file] = await Promise.all([page.waitForEvent('download'), ui.press('Export to a file')]);
+    assert.match(file.suggestedFilename(), /^kiem-\d{4}-\d\d-\d\d\.json$/);
+    const backup = fs.readFileSync(await file.path());
+    await ui.press('OK'); await page.evaluate(() => localStorage.clear()); await page.reload(); await ui.sees('Never exported.');
+    const give = body => page.locator('input[type=file]').setInputFiles({ name: 'kiem.json', mimeType: 'application/json', buffer: body });
+    await give(Buffer.from('hello')); await ui.sees('not a usable Kiem backup'); await ui.press('OK');
+    await give(backup); await ui.sees('holds 1 habits and 1 logged days'); await ui.press('Replace'); await ui.sees('Backup restored'); await ui.press('OK');
+    await ui.press('Today'); await ui.sees('1 day streak');
+  }],
+  ['Dutch by default in a Dutch browser, and dark mode', { locale: 'nl-NL', colorScheme: 'dark' }, async ui => {
+    const { page } = ui;
+    await ui.sees('Je tuin is nog leeg');
+    const month = new Date(Date.now() - 3 * 36e5).toLocaleDateString('nl-NL', { month: 'long' });
+    assert.match(await page.locator('h1').innerText(), new RegExp(month));
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(15, 31, 24)');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'nl'); await ui.shot('dutch-dark');
+    await ui.press('Instellingen'); await ui.press('English'); await ui.sees('Settings');
+    await page.reload(); await ui.sees('Settings');
+  }],
+  ['two tabs stay in step', {}, async ui => {
+    await ui.plant('Read');
+    const other = await ui.context.newPage(); await other.goto(url); await other.locator('.check').click(); await other.getByText('All done').waitFor();
+    await ui.page.bringToFront(); await ui.sees('All done');
+  }],
+  ['unreadable data is kept aside', {}, async ui => {
+    await ui.page.evaluate(() => localStorage.setItem('kiem:garden', 'oops')); await ui.page.reload();
+    await ui.sees('could not be read'); assert.equal(await ui.page.evaluate(() => localStorage.getItem('kiem:garden:damaged')), 'oops');
+    await ui.press('OK'); await ui.plant('Again');
+  }],
+  ['wide screen', { viewport: { width: 1280, height: 720 } }, async ui => { await ui.plant('Read'); await ui.fits(); await ui.shot('desktop'); }],
+  ['works offline once installed', { serviceWorkers: 'allow' }, async ui => {
+    const { page, context } = ui;
+    await ui.plant('Read');
+    await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; if (r.active.state !== 'activated') await new Promise(done => r.active.addEventListener('statechange', done)); });
+    await context.setOffline(true);
+    await page.goto(url + 'habit/1'); await page.locator('.calendar').waitFor(); await ui.press('Back'); await page.locator('.check').click(); await ui.sees('All done');
+  }],
+];
+// A few at a time: each has its own browser profile.
+const queue = [...tests];
+await Promise.all([1, 2, 3].map(async () => { while (queue.length) await test(...queue.shift()); }));
+await browser.close();
+server.close();
+console.log(failed ? `${failed} of ${tests.length} failed` : `all ${tests.length} passed`);
+process.exit(failed ? 1 : 0);

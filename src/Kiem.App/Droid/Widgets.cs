@@ -71,7 +71,7 @@ public static class Widgets
         {
             var r = New(Resource.Layout.w_row);
             var done = h.IsDone(today);
-            r.SetImageViewResource(Resource.Id.r_plant, Garden.Drawable(Garden.Image(h, today)));
+            r.SetImageViewResource(Resource.Id.r_plant, Garden.Drawable(Plants.Image(h, today)));
             r.SetTextViewText(Resource.Id.r_name, h.Habit.Name);
             r.SetTextViewText(Resource.Id.r_sub, Texts.Subtitle(h, today));
             r.SetImageViewResource(Resource.Id.r_ring, done ? Resource.Drawable.w_done : Resource.Drawable.w_open);
@@ -90,7 +90,7 @@ public static class Widgets
         {
             var r = New(Resource.Layout.w_cell);
             var goal = h.ScheduleOn(today).Goal;
-            r.SetImageViewResource(Resource.Id.r_plant, Garden.Drawable(Garden.Image(h, today)));
+            r.SetImageViewResource(Resource.Id.r_plant, Garden.Drawable(Plants.Image(h, today)));
             r.SetImageViewResource(Resource.Id.r_ring, h.IsDone(today) ? Resource.Drawable.w_cell_done : Resource.Drawable.w_cell);
             r.SetTextViewText(Resource.Id.r_plus, $"{h.EntryOn(today)?.Amount ?? 0}/{goal}");
             r.SetViewVisibility(Resource.Id.r_plus, goal > 1 ? ViewStates.Visible : ViewStates.Gone);
@@ -113,7 +113,7 @@ public static class Widgets
             v.SetOnClickPendingIntent(Resource.Id.w_root, PendingIntent.GetActivity(C, 3, setup, PendingIntentFlags.UpdateCurrent | PendingIntentFlags.Immutable));
             return v;
         }
-        v.SetImageViewResource(Resource.Id.s_plant, Garden.Drawable(Garden.Image(h, today)));
+        v.SetImageViewResource(Resource.Id.s_plant, Garden.Drawable(Plants.Image(h, today)));
         v.SetTextViewText(Resource.Id.s_name, h.Habit.Name);
         v.SetTextViewText(Resource.Id.s_sub, h.IsDone(today) ? "✓ " + Texts.Done : Texts.Subtitle(h, today));
         v.SetColor(Resource.Id.s_name, "setTextColor", h.IsDone(today) ? Resource.Color.k_on_done : Resource.Color.k_ink);

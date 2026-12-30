@@ -1,12 +1,13 @@
 using System.Globalization;
-using Kiem.Core;
 
-namespace Kiem.App;
+namespace Kiem.Core;
 
-/// <summary>All texts, English and Dutch side by side. Follows the language of the phone.</summary>
+/// <summary>All texts, English and Dutch side by side. The host decides which language is shown.</summary>
 public static class Texts
 {
-    static bool Nl => Java.Util.Locale.Default?.Language == "nl";
+    /// <summary>Whether to show Dutch. Asked every time, because the language can change while running.</summary>
+    public static Func<bool> IsDutch { get; set; } = () => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "nl";
+    static bool Nl => IsDutch();
     static string P(string en, string nl) => Nl ? nl : en;
     public static CultureInfo Culture => CultureInfo.GetCultureInfo(Nl ? "nl-NL" : "en-GB");
 
@@ -125,7 +126,7 @@ public static class Texts
     public static string Manage => P("Order and archive", "Volgorde en archief");
     public static string Archived => P("Archived", "Gearchiveerd");
     public static string BackupTitle => P("Backup", "Back-up");
-    public static string LastExport(DateOnly? d) => P("Your data is only on this phone. ", "Je gegevens staan alleen op deze telefoon. ") + (d is { } x ? P($"Last export: {ShortDate(x)}.", $"Laatste export: {ShortDate(x)}.") : P("Never exported.", "Nog nooit geëxporteerd."));
+    public static string LastExport(DateOnly? d, bool browser) => (browser ? P("Your data is only in this browser. ", "Je gegevens staan alleen in deze browser. ") : P("Your data is only on this phone. ", "Je gegevens staan alleen op deze telefoon. ")) + (d is { } x ? P($"Last export: {ShortDate(x)}.", $"Laatste export: {ShortDate(x)}.") : P("Never exported.", "Nog nooit geëxporteerd."));
     public static string Export => P("Export to a file", "Exporteren naar bestand");
     public static string Import => P("Import from a file", "Importeren uit bestand");
     public static string ImportAsk => P("Replace everything?", "Alles vervangen?");
@@ -140,5 +141,10 @@ public static class Texts
     public static string RemindIn => P("Remind me again in", "Herinner me weer over");
     public static string Choice(SnoozeChoice c) => c switch { SnoozeChoice.Minutes15 => "15 min", SnoozeChoice.Hour => P("1 hour", "1 uur"), _ => P("Evening", "Vanavond") };
     public static string TimeFor => P("Time for your habit", "Tijd voor je gewoonte");
+    public static string Back => P("Back", "Terug");
+    public static string Ok => "OK";
+    public static string Failed => P("Something went wrong. Your data is safe; reload to continue.", "Er ging iets mis. Je gegevens zijn veilig; herlaad om verder te gaan.");
+    public static string NoSpace => P("This could not be saved. The browser may be out of storage.", "Dit kon niet worden opgeslagen. Misschien is de opslag van de browser vol.");
+    public static string DamagedData => P("The saved data in this browser could not be read. A copy was kept and Kiem starts empty. You can restore a backup in Settings.", "De gegevens in deze browser konden niet worden gelezen. Er is een kopie bewaard en Kiem begint leeg. Zet bij Instellingen een back-up terug.");
     public static string ChooseHabit => P("Choose a habit", "Kies een gewoonte");
 }

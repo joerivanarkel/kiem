@@ -1,15 +1,44 @@
 using Kiem.Core;
+using Kiem.Sqlite;
 namespace Kiem.Core.Tests;
 
-public sealed class StoreTests : IDisposable
+/// <summary>The Android app's storage.</summary>
+public sealed class SqliteStoreTests : StoreTests, IDisposable
 {
-    static readonly DateOnly Day = new(2026, 12, 27);
-    readonly string _path = Path.GetTempFileName();
-    readonly Store _s;
-    public StoreTests() => _s = new(_path);
+    readonly string _path;
+    public SqliteStoreTests() : this(Path.GetTempFileName()) { }
+    SqliteStoreTests(string path) : base(new SqliteStore(path)) => _path = path;
     public void Dispose() { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); File.Delete(_path); }
-    long Water(int goal = 3) => _s.Save(new() { Name = "Water", Kind = HabitKind.Count, Unit = "glasses" }, new() { Goal = goal }, [new(10, 0), new(18, 0)], Day);
-    int Amount(long id) => _s.Get(id)!.EntryOn(Day)?.Amount ?? 0;
+
+    [Fact] public async Task Parallel_taps_are_all_counted()
+    {
+        var id = Water(50);
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => _s.Tap(id, Day))));
+        Assert.Equal(20, Amount(id));
+    }
+}
+
+/// <summary>The website's storage.</summary>
+public sealed class JsonStoreTests : StoreTests
+{
+    readonly Box _box;
+    sealed class Box { public string? Text, Damaged; public bool Full; public JsonStore Open() => new(() => Text, t => { if (Full) throw new IOException(); Text = t; }, t => Damaged = t); }
+    public JsonStoreTests() : this(new Box()) { }
+    JsonStoreTests(Box box) : base(box.Open()) => _box = box;
+
+    [Fact] public void Survives_a_reload() { var id = Water(); _s.Tap(id, Day); _s.Evening = new(21, 0); var again = _box.Open(); Assert.Equal((1, new TimeOnly(21, 0)), (again.Get(id)!.EntryOn(Day)!.Amount, again.Evening)); }
+    [Fact] public void Two_tabs_keep_each_others_changes() { var id = Water(); var tab = _box.Open(); tab.Tap(id, Day); _s.Tap(id, Day); tab.Tap(id, Day); Assert.Equal(3, Amount(id)); }
+    [Fact] public void Full_storage_changes_nothing() { var id = Water(); _box.Full = true; Assert.Throws<IOException>(() => _s.Tap(id, Day)); Assert.Equal(0, Amount(id)); }
+    [Theory, InlineData("oops"), InlineData("{}"), InlineData("""{"habits":[{"habit":{"id":1}}],"snoozes":[],"settings":{},"lastId":1}""")]
+    public void Damaged_data_is_kept_aside(string text) { _box.Text = text; var s = _box.Open(); Assert.Empty(s.All()); Assert.Equal(text, _box.Damaged); s.Save(new() { Name = "x" }, new(), [], Day); Assert.Single(s.All()); }
+}
+
+public abstract class StoreTests(Store store)
+{
+    protected static readonly DateOnly Day = new(2026, 12, 27);
+    protected readonly Store _s = store;
+    protected long Water(int goal = 3) => _s.Save(new() { Name = "Water", Kind = HabitKind.Count, Unit = "glasses" }, new() { Goal = goal }, [new(10, 0), new(18, 0)], Day);
+    protected int Amount(long id) => _s.Get(id)!.EntryOn(Day)?.Amount ?? 0;
 
     [Fact] public void Tap_counts_up_then_undoes()
     {
@@ -42,10 +71,4 @@ public sealed class StoreTests : IDisposable
     }
     [Theory, InlineData("hello"), InlineData("{}"), InlineData("""{"app":"Kiem","version":99,"habits":[]}"""), InlineData("""{"app":"Kiem","version":1,"habits":[{"habit":{"id":1,"name":"x"},"schedules":[],"reminders":[],"entries":[]}]}""")]
     public void Bad_backup_is_refused(string json) => Assert.Throws<FormatException>(() => Backup.Read(json));
-    [Fact] public async Task Parallel_taps_are_all_counted()
-    {
-        var id = Water(50);
-        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => _s.Tap(id, Day))));
-        Assert.Equal(20, Amount(id));
-    }
 }

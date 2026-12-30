@@ -1,0 +1,10 @@
+<header class="top">
+    <button type="button" class="arrow" aria-label="@Texts.Back" @onclick="OnBack">‹</button>
+    <span>@Title</span>
+    @ChildContent
+</header>
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public EventCallback OnBack { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
