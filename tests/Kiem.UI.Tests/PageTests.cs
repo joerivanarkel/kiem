@@ -54,7 +54,8 @@ public sealed class HabitTests : UiTest
         Eventually(() => Assert.Equal(5, Store.Get(id)!.EntryOn(Today)!.Amount)); ui.Shows("On average 5 glasses");
     }
     [Fact] public void Skips_today_and_back() { var id = Garden.Add("Read"); var ui = Open($"habit/{id}"); ui.Press("Skip today"); ui.Press("Undo skip"); ui.Shows("Skip today"); Assert.False(Store.Get(id)!.IsSkipped(Today)); }
-    [Fact] public void Browses_months() { var id = Garden.Add("Read"); var ui = Open($"habit/{id}"); ui.Press("November 2026"[..8]); Assert.Equal(30, ui.FindAll(".day").Count); ui.Press("December"); Assert.Equal(31, ui.FindAll(".day").Count); }
+    [Fact] public void Browses_months() { var id = Garden.Add("Read"); var ui = Open($"habit/{id}"); ui.Press("November"); Assert.Equal(30, ui.FindAll(".day").Count); ui.Press("December"); Assert.Equal(31, ui.FindAll(".day").Count); }
+    [Fact] public void Another_year_is_named() { Garden.Today = new(2027, 1, 2); var id = Garden.Add("Read"); var ui = Open($"habit/{id}"); Assert.Equal("January", ui.Find(".calendar").ParentElement!.QuerySelector("h3")!.TextContent); ui.Press("December 2026"); ui.Shows("December 2026"); ui.Press("January"); ui.Hides("December 2026"); }
     [Fact] public void Unknown_habit_goes_home() { Open("habit/99"); Eventually(() => Assert.Equal("", At)); }
 }
 
