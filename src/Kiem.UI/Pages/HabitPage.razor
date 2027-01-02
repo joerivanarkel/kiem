@@ -15,9 +15,9 @@
         <div><b>@_p.TimesDone</b><small>@Texts.TimesDone</small></div>
     </div>
     <section>
-        <div class="line"><h3 class="grow">@Texts.Month(_month)</h3>
-            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(-1))" @onclick="() => _month = _month.AddMonths(-1)">‹</button>
-            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(1))" disabled="@(_month.AddMonths(1) > Today)" @onclick="() => _month = _month.AddMonths(1)">›</button></div>
+        <div class="line"><h3 class="grow">@Texts.Month(_month, Today)</h3>
+            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(-1), Today)" @onclick="() => _month = _month.AddMonths(-1)">‹</button>
+            <button type="button" class="arrow" aria-label="@Texts.Month(_month.AddMonths(1), Today)" disabled="@(_month.AddMonths(1) > Today)" @onclick="() => _month = _month.AddMonths(1)">›</button></div>
         <div class="calendar">
             @for (var i = 0; i < 7; i++) { <small>@Texts.WeekdayLetter(i)</small> }
             @for (var d = _month; d.Month == _month.Month; d = d.AddDays(1))

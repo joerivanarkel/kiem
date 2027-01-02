@@ -16,7 +16,8 @@ public static class Texts
     public static string Settings => P("Settings", "Instellingen");
     public static string LongDate(DateOnly d) { var s = d.ToString("dddd d MMMM", Culture); return char.ToUpper(s[0], Culture) + s[1..]; }
     public static string ShortDate(DateOnly d) => d.ToString("d MMMM yyyy", Culture);
-    public static string Month(DateOnly d) { var s = d.ToString(d.Year == DateTime.Now.Year ? "MMMM" : "MMMM yyyy", Culture); return char.ToUpper(s[0], Culture) + s[1..]; }
+    /// <summary>Names the year only when it is not this year.</summary>
+    public static string Month(DateOnly d, DateOnly today) { var s = d.ToString(d.Year == today.Year ? "MMMM" : "MMMM yyyy", Culture); return char.ToUpper(s[0], Culture) + s[1..]; }
     /// <summary>Monday first.</summary>
     public static string WeekdayLetter(int i) => Culture.DateTimeFormat.GetDayName((DayOfWeek)((i + 1) % 7))[..1].ToUpper(Culture);
     public static string Weekday(int i) => Culture.DateTimeFormat.GetDayName((DayOfWeek)((i + 1) % 7));
